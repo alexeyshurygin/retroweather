@@ -1,0 +1,86 @@
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+class WeatherDelegate extends WatchUi.BehaviorDelegate {
+    private var _view as WeatherView;
+
+    function initialize(view as WeatherView) {
+        BehaviorDelegate.initialize();
+        _view = view;
+    }
+
+    function onNextPage() as Boolean { return _view.turn(1); }
+    function onPreviousPage() as Boolean { return _view.turn(-1); }
+
+    function onSelect() as Boolean {
+        var client = weatherApp().client;
+        if (client.missingKey) {
+            weatherApp().restart(true);
+            if (_view.interactive) { return true; }
+        }
+        if (!_view.interactive) {
+            var details = new WeatherView(true);
+            WatchUi.pushView(details, new WeatherDelegate(details), WatchUi.SLIDE_UP);
+        } else if (_view.page == 1 && _view.moreHours()) {
+            return true;
+        } else {
+            return onMenu();
+        }
+        return true;
+    }
+
+    function onTap(event as WatchUi.ClickEvent) as Boolean {
+        var point = event.getCoordinates();
+        if (_view.onLogo(point[0], point[1])) {
+            openProvider();
+            return true;
+        }
+        return onSelect();
+    }
+
+    function onMenu() as Boolean {
+        var client = weatherApp().client;
+        var data = client.data;
+        var menu = new WatchUi.Menu();
+        menu.setTitle(data.place.length() > 0 ? data.place : "Weather");
+        if (!data.demo && !client.missingKey) {
+            menu.addItem("Refresh", :refresh);
+            if (Settings.text("locationKey").length() == 0) {
+                menu.addItem("Update GPS", :gps);
+            }
+        }
+        if (client.missingKey) { menu.addItem("Preview", :demo); }
+        if (data.demo && Settings.read("demo") != true) { menu.addItem("Exit preview", :exitDemo); }
+        menu.addItem(data.metric ? "Use °F / mph" : "Use °C / km/h", :units);
+        menu.addItem("AccuWeather.com", :provider);
+        WatchUi.pushView(menu, new WeatherMenu(), WatchUi.SLIDE_UP);
+        return true;
+    }
+}
+
+class WeatherMenu extends WatchUi.MenuInputDelegate {
+    function initialize() {
+        MenuInputDelegate.initialize();
+    }
+
+    function onMenuItem(item as Lang.Symbol) as Void {
+        var client = weatherApp().client;
+        if (item == :refresh || item == :gps) { client.refresh(true, item == :gps); }
+        if (item == :demo || item == :exitDemo) { weatherApp().restart(item == :demo); }
+        if (item == :provider) { openProvider(); }
+        if (item == :units) {
+            client.data.metric = !client.data.metric;
+            PropertyStore.units(client.data.metric ? 1 : 2);
+        }
+        WatchUi.requestUpdate();
+    }
+}
+
+function openProvider() {
+    try {
+        Toybox.Communications.openWebPage("https://www.accuweather.com/", null, null);
+    } catch (ex) {
+        weatherApp().client.error = "Check phone";
+        WatchUi.requestUpdate();
+    }
+}

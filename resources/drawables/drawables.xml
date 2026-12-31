@@ -1,0 +1,4 @@
+<drawables>
+    <bitmap id="LauncherIcon" filename="launcher.svg" dithering="none"/>
+    <bitmap id="Provider" filename="accuweather.svg" scaleX="112" scaleY="16" dithering="none"/>
+</drawables>

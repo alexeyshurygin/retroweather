@@ -1,0 +1,9 @@
+project.manifest = manifest.xml
+base.sourcePath = source;tests
+base.resourcePath = resources
+base.excludeAnnotations = legacy;amoled;flat
+fr235.excludeAnnotations = modern;amoled;sky
+fr630.excludeAnnotations = modern;amoled;sky
+fr735xt.excludeAnnotations = legacy;amoled;sky
+fr965.excludeAnnotations = legacy;sky;flat
+fr965.sourcePath = $(base.sourcePath);source-965

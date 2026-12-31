@@ -1,0 +1,10 @@
+<properties>
+    <property id="apiKey" type="string"></property>
+    <!-- Only private relay builds set these. Neither is a phone setting. -->
+    <property id="relayUrl" type="string"></property>
+    <property id="relayToken" type="string"></property>
+    <property id="locationKey" type="string"></property>
+    <property id="city" type="string"></property>
+    <property id="units" type="number">0</property>
+    <property id="demo" type="boolean">false</property>
+</properties>

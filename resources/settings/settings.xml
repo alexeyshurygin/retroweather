@@ -1,0 +1,21 @@
+<settings>
+    <setting propertyKey="@Properties.apiKey" title="@Strings.ApiKeyLabel">
+        <settingConfig type="password" maxLength="160"/>
+    </setting>
+    <setting propertyKey="@Properties.locationKey" title="@Strings.LocationLabel">
+        <settingConfig type="alphaNumeric" maxLength="40"/>
+    </setting>
+    <setting propertyKey="@Properties.city" title="@Strings.CityLabel">
+        <settingConfig type="alphaNumeric" maxLength="40"/>
+    </setting>
+    <setting propertyKey="@Properties.units" title="@Strings.UnitsLabel">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.UseWatch</listEntry>
+            <listEntry value="1">@Strings.Metric</listEntry>
+            <listEntry value="2">@Strings.Imperial</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.demo" title="@Strings.DemoLabel">
+        <settingConfig type="boolean"/>
+    </setting>
+</settings>

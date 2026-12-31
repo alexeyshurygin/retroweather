@@ -1,0 +1,50 @@
+<drawables>
+    <bitmap id="Sky0" filename="sky0.png" dithering="none" compress="true">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>000055</color>
+            <color>005555</color>
+            <color>0055aa</color>
+            <color>555555</color>
+            <color>5555aa</color>
+            <color>aaaaaa</color>
+            <color>ffffff</color>
+        </palette>
+    </bitmap>
+    <bitmap id="Sky1" filename="sky1.png" dithering="none" compress="true">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>000055</color>
+            <color>005555</color>
+            <color>0055aa</color>
+            <color>555555</color>
+            <color>5555aa</color>
+            <color>aaaaaa</color>
+            <color>ffffff</color>
+        </palette>
+    </bitmap>
+    <bitmap id="Sky2" filename="sky2.png" dithering="none" compress="true">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>000055</color>
+            <color>005555</color>
+            <color>0055aa</color>
+            <color>555555</color>
+            <color>5555aa</color>
+            <color>aaaaaa</color>
+            <color>ffffff</color>
+        </palette>
+    </bitmap>
+    <bitmap id="Sky3" filename="sky3.png" dithering="none" compress="true">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>000055</color>
+            <color>005555</color>
+            <color>0055aa</color>
+            <color>555555</color>
+            <color>5555aa</color>
+            <color>aaaaaa</color>
+            <color>ffffff</color>
+        </palette>
+    </bitmap>
+</drawables>
