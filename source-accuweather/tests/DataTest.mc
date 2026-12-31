@@ -9,6 +9,8 @@ module Fixtures {
             "EpochTime"=>Time.now().value(), "WeatherIcon"=>3, "WeatherText"=>"Partly sunny",
             "Temperature"=>{"Metric"=>{"Value"=>23.5, "Unit"=>"C"}},
             "RealFeelTemperature"=>{"Metric"=>{"Value"=>25}},
+            "Pressure"=>{"Metric"=>{"Value"=>1016.4,"Unit"=>"mb"}},
+            "Visibility"=>{"Metric"=>{"Value"=>16.1,"Unit"=>"km"}}, "CloudCover"=>0,
             "RelativeHumidity"=>70, "DewPoint"=>{"Metric"=>{"Value"=>12}},
             "Wind"=>{"Speed"=>{"Metric"=>{"Value"=>16.1,"Unit"=>"km/h"}},
                      "Direction"=>{"Degrees"=>225}}, "UVIndex"=>3
@@ -47,6 +49,9 @@ function testCurrentConditions(logger) {
     Test.assertEqual("SW", Forecast.compass(row[Forecast.DIR]));
     Test.assertEqual(10, Forecast.speed(row[Forecast.SPEED], false));
     Test.assertEqual("Partly sunny", row[Forecast.PHRASE]);
+    Test.assertEqual(1016.4, row[Forecast.PRESSURE]);
+    Test.assertEqual(16.1, row[Forecast.VISIBILITY]);
+    Test.assertEqual(0, row[Forecast.CLOUD_COVER]);
     return true;
 }
 
@@ -84,6 +89,8 @@ function testMalformedData(logger) {
     Test.assertEqual(0, clipped[Forecast.TEMP]);
     Test.assertEqual(0, clipped[Forecast.ICON]);
     Test.assert(clipped[Forecast.HUMIDITY] == null && clipped[Forecast.UV] == null);
+    Test.assert(clipped[Forecast.PRESSURE] == null && clipped[Forecast.VISIBILITY] == null);
+    Test.assert(clipped[Forecast.CLOUD_COVER] == null);
     return true;
 }
 

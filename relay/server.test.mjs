@@ -42,6 +42,8 @@ test('preserves metric current conditions including zeroes', async () => {
     EpochTime: 1750680000, WeatherIcon: 7, WeatherText: 'Cloudy', UVIndex: 0,
     Temperature: { Metric: { Value: 0, Unit: 'C' }, Imperial: { Value: 32, Unit: 'F' } },
     RealFeelTemperature: { Metric: { Value: -3 } }, DewPoint: { Metric: { Value: -6 } },
+    Pressure: { Metric: { Value: 1016.4, Unit: 'mb' }, Imperial: { Value: 30.01, Unit: 'inHg' } },
+    Visibility: { Metric: { Value: 16.1, Unit: 'km' } }, CloudCover: 0,
     Wind: { Direction: { Degrees: 0 }, Speed: { Metric: { Value: 13, Unit: 'km/h' } } },
     RelativeHumidity: 72, PrecipitationSummary: { PastHour: {} }
   }]
@@ -53,6 +55,9 @@ test('preserves metric current conditions including zeroes', async () => {
   assert.equal(now.Wind.Speed.Value, 13)
   assert.equal(now.Wind.Direction.Degrees, 0)
   assert.equal(now.UVIndex, 0)
+  assert.deepEqual(now.Pressure, { Value: 1016.4, Unit: 'mb' })
+  assert.deepEqual(now.Visibility, { Value: 16.1, Unit: 'km' })
+  assert.equal(now.CloudCover, 0)
   assert.equal(now.PrecipitationSummary, undefined)
 })
 

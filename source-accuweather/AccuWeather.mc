@@ -41,7 +41,10 @@ module AccuWeather {
         return [epoch.toNumber(), icon(row["WeatherIcon"]), c,
             measure(row["RealFeelTemperature"], 120), windSpeed(row), windDir(row),
             Forecast.bounded(row["RelativeHumidity"], 0, 100), measure(row["DewPoint"], 100),
-            Forecast.bounded(row["UVIndex"], 0, 50), phrase instanceof Lang.String ? phrase : null];
+            Forecast.bounded(row["UVIndex"], 0, 50), phrase instanceof Lang.String ? phrase : null,
+            Forecast.bounded(measure(row["Pressure"], 1100), 300, 1100),
+            Forecast.bounded(measure(row["Visibility"], 1000), 0, 1000),
+            Forecast.bounded(row["CloudCover"], 0, 100)];
     }
 
     // Only use the provider's percentages. HasPrecipitation is not a probability.

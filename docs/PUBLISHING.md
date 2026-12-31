@@ -24,7 +24,7 @@ The store title and hero use **RetroWeather**. The signed packages still use **W
 | Connect IQ field | File |
 | --- | --- |
 | Cover image | [500 × 500 PNG](../listing/cover-500.png) |
-| Screen images | [Five 965 previews](../listing/screens) or [five 935 previews](../listing/screens-935) |
+| Screen images | Choose from the [965 previews](../listing/screens) or [935 previews](../listing/screens-935). The sixth image shows pressure. |
 | Optional device icons | [64 colors](../listing/icons/icon-64colors.png) and [24-bit RGB](../listing/icons/icon-24bit.png), both 128 × 128 |
 | English text | [Title](../listing/english/title.txt), [description](../listing/english/description.txt) and [what’s new](../listing/english/whats-new.txt) |
 | Optional hero | [1440 × 720 PNG](../listing/hero-1440x720.png) |
@@ -33,4 +33,4 @@ Upload the PNG files individually. The numbered previews show the widget’s dem
 
 ## Reviewer notes
 
-In the widget settings, enable **Preview with sample data** to inspect all five pages without location access or a network connection. Disable preview to switch back to live data. For a reproducible fixed location, enter `40.71,-74.01` in the latitude and longitude field and `New York` as the optional label. Clearing the coordinate field restores automatic location. The app requires no account or weather API key.
+In the widget settings, enable **Preview with sample data** to inspect all six pages without location access or a network connection. Press DOWN or swipe up from Air Quality to view pressure, visibility and cloud cover. Disable preview to switch back to live data. For a reproducible fixed location, enter `40.71,-74.01` in the latitude and longitude field and `New York` as the optional label. Clearing the coordinate field restores automatic location. The app requires no account or weather API key.

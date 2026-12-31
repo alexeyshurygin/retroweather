@@ -1,7 +1,7 @@
 import Toybox.Lang;
 
 // Open-Meteo uses WMO condition codes and parallel arrays. Convert them
-// directly into the compact rows that the five watch pages share.
+// directly into the compact rows shared by the watch pages.
 module OpenMeteo {
     function icon(code, daylight) {
         if (code == 0) { return daylight ? 1 : 33; }
@@ -48,13 +48,17 @@ module OpenMeteo {
         var c = Forecast.bounded(row["temperature_2m"], -150, 100);
         if (epoch == null || c == null) { return null; }
         var code = Forecast.number(row["weather_code"]);
+        var meters = Forecast.bounded(row["visibility"], 0, 1000000);
         return [epoch.toNumber(), icon(code, row["is_day"] != 0), c,
             Forecast.bounded(row["apparent_temperature"], -150, 120),
             Forecast.bounded(row["wind_speed_10m"], 0, 500),
             Forecast.bounded(row["wind_direction_10m"], 0, 360),
             Forecast.bounded(row["relative_humidity_2m"], 0, 100),
             Forecast.bounded(row["dew_point_2m"], -150, 100),
-            Forecast.bounded(row["uv_index"], 0, 50), phrase(code)];
+            Forecast.bounded(row["uv_index"], 0, 50), phrase(code),
+            Forecast.bounded(row["pressure_msl"], 800, 1100),
+            meters == null ? null : meters / 1000.0,
+            Forecast.bounded(row["cloud_cover"], 0, 100)];
     }
 
     // Missing fields in one vector must not shift the times of other fields.

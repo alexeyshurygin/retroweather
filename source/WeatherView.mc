@@ -3,6 +3,10 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.WatchUi;
 
+module WeatherPage {
+    enum { NOW, HOURLY, DAILY, TREND, AIR_QUALITY, PRESSURE, COUNT }
+}
+
 // Layout coordinates are in the 965's 454-pixel space. The two axes scale
 // independently for the 215 x 180 watches with flat top and bottom edges.
 class WeatherView extends WatchUi.View {
@@ -11,12 +15,15 @@ class WeatherView extends WatchUi.View {
     const BLUE = 0x00aaff;
     const GOLD = 0xffb638;
     const GRAY = 0xaaaaaa;
-    var page = 0;
+    var page = WeatherPage.NOW;
     var interactive = false;
     var group = 0;
     private var _w = 240;
     private var _h = 240;
     private var _time = 0;
+    private var _sourceVisible = false;
+    const INFO_X = 332;
+    const INFO_Y = 389;
 
     function initialize(details) {
         View.initialize();
@@ -25,7 +32,7 @@ class WeatherView extends WatchUi.View {
 
     function turn(delta) as Boolean {
         if (!interactive || weatherApp().client.missingKey) { return false; }
-        page = (page + delta + 5) % 5;
+        page = (page + delta + WeatherPage.COUNT) % WeatherPage.COUNT;
         group = 0;
         WatchUi.requestUpdate();
         return true;
@@ -40,8 +47,12 @@ class WeatherView extends WatchUi.View {
         return true;
     }
 
-    function onLogo(x, y) as Boolean {
-        return !weatherApp().client.data.demo && y >= sy(375) && x >= _w/5 && x <= _w*4/5;
+    function onSource(x, y) as Boolean {
+        if (!_sourceVisible) { return false; }
+        if (Source.METEO) {
+            return (x-sx(INFO_X)).abs() <= sx(32) && (y-sy(INFO_Y)).abs() <= sy(32);
+        }
+        return y >= sy(375) && x >= _w/5 && x <= _w*4/5;
     }
 
     private function sx(n) { return n * _w / 454; }
@@ -122,28 +133,35 @@ class WeatherView extends WatchUi.View {
         dc.setColor(WHITE, G.COLOR_BLACK);
         dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
-        if (client.missingKey || (data.current == null && page == 0)) {
+        _sourceVisible = false;
+        var section = page == WeatherPage.DAILY ? 1 :
+            (page == WeatherPage.HOURLY || page == WeatherPage.TREND ? 2 : 0);
+        if (client.missingKey || data.stamps[section] == 0 ||
+            (section == 0 && data.current == null) ||
+            (section == 2 && data.firstHour(_time) == data.hours.size())) {
             message(dc, client);
-        } else if (page == 0) {
-            overview(dc, data, client);
-        } else if (page == 4 && data.current != null) {
-            conditions(dc, data);
-        } else {
-            var section = page == 2 ? 1 : (page == 4 ? 0 : 2);
-            if (data.stamps[section] == 0 ||
-                (section == 2 && data.firstHour(_time) == data.hours.size())) {
-                message(dc, client);
-            } else if (page == 3) {
-                trend(dc, data);
-            } else {
-                columns(dc, data, page == 2);
-            }
-        }
-        if (data.demo && !client.missingKey) {
-            centered(dc, 399, G.FONT_XTINY, "Demo", GRAY, 194);
             return;
         }
-        Source.draw(dc, _w/2, sy(399));
+        if (page == WeatherPage.NOW) {
+            overview(dc, data, client);
+        } else if (page == WeatherPage.AIR_QUALITY) {
+            conditions(dc, data);
+        } else if (page == WeatherPage.PRESSURE) {
+            pressure(dc, data);
+        } else if (page == WeatherPage.TREND) {
+            trend(dc, data);
+        } else {
+            columns(dc, data, page == WeatherPage.DAILY);
+        }
+        if (data.demo) {
+            centered(dc, 399, G.FONT_XTINY, "Demo", GRAY, 194);
+        } else if (!Source.METEO) {
+            _sourceVisible = true;
+            Source.draw(dc, _w/2, sy(399));
+        } else if (Toybox.System.getDeviceSettings().isTouchScreen) {
+            _sourceVisible = true;
+            Source.draw(dc, sx(INFO_X), sy(INFO_Y));
+        }
     }
 
     private function message(dc, client as WeatherClient) {
@@ -393,7 +411,11 @@ class WeatherView extends WatchUi.View {
         var air = today < 0 ? null : data.days[today][Forecast.AIR];
         if (data.airIndex != null && _time-data.airTime < 7200) {
             // Keep the first and last digits clear of the round screen edge.
-            centered(dc, 52, G.FONT_XTINY, "CAMS AQI " + data.airIndex.toString(), WHITE, 254);
+            var title = "Air Quality " + data.airIndex.toString();
+            if (dc.getTextWidthInPixels(title, G.FONT_XTINY) > sx(254)) {
+                title = "AQI " + data.airIndex.toString();
+            }
+            centered(dc, 52, G.FONT_XTINY, title, WHITE, 254);
             air = Forecast.airLabel(data.airIndex);
         } else {
             heading(dc, data, air == null ? "Conditions" : "Air Quality", 0);
@@ -415,5 +437,30 @@ class WeatherView extends WatchUi.View {
         label(dc, sx(135), 282, G.FONT_XTINY, dewLabel, WHITE, sx(163));
         label(dc, sx(319), 282, G.FONT_XTINY, uvLabel, WHITE, sx(163));
         centered(dc, 344, G.FONT_SMALL, "Humidity " + percent(humidity), WHITE, 283);
+    }
+
+    private function pressure(dc, data as WeatherStore) {
+        centered(dc, 52, G.FONT_SMALL, "Pressure", WHITE, 259);
+        var value = Forecast.pressureLabel(data.detail(Forecast.PRESSURE), data.metric);
+        var font = _w >= 400 || _h < 200 ? G.FONT_NUMBER_MEDIUM : G.FONT_NUMBER_HOT;
+        if (value.equals("--") || (!data.metric && dc.getTextWidthInPixels(".", font) == 0)) {
+            font = G.FONT_LARGE;
+        }
+        centered(dc, 141, font, value, WHITE, 350);
+        var unit = data.metric ? "hPa" : "inHg";
+        var stale = data.needs(0, _time);
+        if (stale) { unit += "   " + Forecast.ageLabel(_time-data.stamps[0]); }
+        centered(dc, 216, G.FONT_XTINY, unit, stale ? GOLD : BLUE, 312);
+
+        WeatherArt.ink(dc, 0x666666);
+        dc.drawLine(sx(53), sy(249), sx(401), sy(249));
+        dc.drawLine(_w/2, sy(249), _w/2, sy(363));
+        var distance = Forecast.visibilityLabel(data.detail(Forecast.VISIBILITY), data.metric);
+        if (!distance.equals("--")) { distance += data.metric ? " km" : " mi"; }
+        var clouds = dc.getTextWidthInPixels("Cloud Cover", G.FONT_XTINY) > sx(174) ? "Clouds" : "Cloud Cover";
+        label(dc, sx(136), 281, G.FONT_XTINY, "Visibility", WHITE, sx(174));
+        label(dc, sx(318), 281, G.FONT_XTINY, clouds, WHITE, sx(174));
+        label(dc, sx(136), 335, G.FONT_SMALL, distance, WHITE, sx(170));
+        label(dc, sx(318), 335, G.FONT_SMALL, percent(data.detail(Forecast.CLOUD_COVER)), WHITE, sx(170));
     }
 }

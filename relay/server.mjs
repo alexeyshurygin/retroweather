@@ -70,7 +70,10 @@ function reduce(type, data) {
         RealFeelTemperature: measure(row.RealFeelTemperature),
         RelativeHumidity: row.RelativeHumidity,
         DewPoint: measure(row.DewPoint),
-        UVIndex: row.UVIndex
+        UVIndex: row.UVIndex,
+        Pressure: measure(row.Pressure),
+        Visibility: measure(row.Visibility),
+        CloudCover: row.CloudCover
       }))
     case 'hourly':
       return data.slice(0, 12).map(row => ({

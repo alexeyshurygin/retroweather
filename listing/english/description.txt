@@ -5,9 +5,10 @@ Will it rain before you get back? The 12-hour chart puts temperature and rain ch
 • Now shows the temperature, what it feels like, today’s high and low, and the wind.
 • Hourly shows the next 12 hours in groups of four, with wind and precipitation chances.
 • Daily shows highs, lows, and precipitation chances for the next four days.
-• Conditions shows humidity, dew point, UV index, and U.S. air quality when available.
+• Air Quality shows humidity, dew point, UV index, and the U.S. Air Quality Index when available.
+• Pressure shows sea-level pressure, visibility, and cloud cover. Choose hPa and km or inHg and miles.
 
-On older watches, press START to open the widget, then use UP and DOWN to change screens. On Hourly, press START or tap to see the next four hours. Switch between °C and °F in the menu.
+On older watches, press START to open the widget, then use UP and DOWN to change screens. On Hourly, press START or tap to see the next four hours. From Air Quality, press DOWN or swipe up to see Pressure. Switch between metric and imperial units in the menu.
 
 Live weather requires a paired phone running Garmin Connect with internet access. The widget checks for updates when you open it. You can also refresh manually. Saved forecasts remain available for up to 24 hours.
 

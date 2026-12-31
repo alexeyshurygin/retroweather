@@ -64,18 +64,24 @@ class WeatherStore {
 
     // Cache entries can survive upgrades. Validate their shape before use.
     private function valid(row, section) {
-        var width = section == 0 ? 10 : (section == 1 ? 7 : 6);
-        if (!(row instanceof Lang.Array) || row.size() != width ||
+        if (!(row instanceof Lang.Array)) { return false; }
+        var width = section == 0 ? Forecast.CURRENT_SIZE : (section == 1 ? 7 : 6);
+        if ((row.size() != width && !(section == 0 && row.size() == 10)) ||
             !(row[0] instanceof Lang.Number) || !(row[1] instanceof Lang.Number) ||
             Forecast.number(row[2]) == null) { return false; }
-        var fields = section == 2 ? width : width-1;
-        for (var j = 3; j < fields; ++j) {
-            if (row[j] != null && Forecast.number(row[j]) == null) { return false; }
-        }
-        if (fields < width && row[fields] != null && !(row[fields] instanceof Lang.String)) {
-            return false;
+        var text = section == 0 ? Forecast.PHRASE : (section == 1 ? Forecast.AIR : -1);
+        for (var j = 3; j < row.size(); ++j) {
+            if (row[j] == null) { continue; }
+            if (j == text) {
+                if (!(row[j] instanceof Lang.String)) { return false; }
+            } else if (Forecast.number(row[j]) == null) { return false; }
         }
         return section != 1 || (row[Forecast.LOW] != null && row[Forecast.NIGHT] != null);
+    }
+
+    // Older installations may only have the first ten current fields offline.
+    function detail(index) {
+        return current != null && index < current.size() ? current[index] : null;
     }
 
     function accept(section, rows, stamp) {
@@ -101,6 +107,7 @@ class WeatherStore {
     }
 
     function needs(section, now) {
+        if (section == 0 && current != null && current.size() < Forecast.CURRENT_SIZE) { return true; }
         var ttl = [1200, 10800, 3600][section];
         var elapsed = now - stamps[section];
         if (stamps[section] == 0 || elapsed < 0 || elapsed >= ttl) { return true; }
@@ -150,7 +157,7 @@ class WeatherStore {
             airIndex = 38;
             airTime = now;
         }
-        current = [now, 3, 23, 24, 16, 225, 63, 16, 3, "Partly sunny"];
+        current = [now, 3, 23, 24, 16, 225, 63, 16, 3, "Partly sunny", 1016.4, 16.1, 35];
         stamps = [now, now, now];
         hours = [];
         days = [];

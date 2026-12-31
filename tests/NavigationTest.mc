@@ -11,8 +11,13 @@ function testWidgetNavigation(logger) {
     // Older devices keep the root view in the system widget loop.
     var root = new WeatherView(false);
     Test.assert(!root.turn(-1) && !root.turn(1));
+    Test.assertEqual(6, WeatherPage.COUNT);
     Test.assert(delegate.onPreviousPage());
-    Test.assertEqual(4, view.page);
+    Test.assertEqual(WeatherPage.PRESSURE, view.page);
+    Test.assert(delegate.onPreviousPage());
+    Test.assertEqual(WeatherPage.AIR_QUALITY, view.page);
+    Test.assert(delegate.onNextPage());
+    Test.assertEqual(5, view.page);
     Test.assert(delegate.onNextPage());
     Test.assertEqual(0, view.page);
     Test.assert(delegate.onNextPage());
@@ -27,7 +32,16 @@ function testWidgetNavigation(logger) {
     Test.assert(delegate.onNextPage());
     Test.assertEqual(2, view.page);
     Test.assertEqual(0, view.group);
-    Test.assert(delegate.onPreviousPage());
+    Test.assert(delegate.onNextPage());
+    Test.assertEqual(WeatherPage.TREND, view.page);
+    Test.assert(delegate.onNextPage());
+    Test.assertEqual(WeatherPage.AIR_QUALITY, view.page);
+    Test.assert(delegate.onNextPage());
+    Test.assertEqual(WeatherPage.PRESSURE, view.page);
+    Test.assertEqual(0, view.group);
+    Test.assert(delegate.onNextPage());
+    Test.assert(delegate.onNextPage());
+    Test.assertEqual(WeatherPage.HOURLY, view.page);
     var hours = app.client.data.hours;
     var expired = app.client.data.displayTime()-4000;
     for (var i = 0; i < 8; ++i) { hours[i][0] = expired; }

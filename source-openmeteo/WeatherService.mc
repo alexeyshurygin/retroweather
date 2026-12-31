@@ -51,7 +51,7 @@ class WeatherService {
             params["current"] = "us_aqi";
             client.request(AIR, params);
         } else {
-            params["current"] = "temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,dew_point_2m,uv_index,wind_speed_10m,wind_direction_10m,is_day";
+            params["current"] = "temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,dew_point_2m,uv_index,wind_speed_10m,wind_direction_10m,is_day,pressure_msl,visibility,cloud_cover";
             params["hourly"] = "temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m,is_day";
             params["daily"] = "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max";
             // The first slot is normally the hour already in progress.

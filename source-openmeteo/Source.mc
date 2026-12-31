@@ -1,7 +1,7 @@
 using Toybox.Graphics as G;
 
 module Source {
-    const NAME = "Open-Meteo";
+    const NAME = "Weather data";
     const URL = "https://open-meteo.com/";
     const CACHE = "meteo-v1";
     const LOCATION = "meteo-position";
@@ -9,10 +9,16 @@ module Source {
     const METEO = true;
 
     (:amoled, :glance)
-    function glanceAttribution() { return NAME; }
+    function glanceAttribution() { return null; }
 
+    // The small info control links directly to the data source on touch watches.
     function draw(dc, x, y) {
+        var r = dc.getHeight()*15/454;
         dc.setColor(0xaaaaaa, G.COLOR_TRANSPARENT);
-        dc.drawText(x, y, G.FONT_XTINY, NAME, G.TEXT_JUSTIFY_CENTER | G.TEXT_JUSTIFY_VCENTER);
+        dc.setPenWidth(r/7+1);
+        dc.drawCircle(x, y, r);
+        dc.fillCircle(x, y-r/3, r/8+1);
+        dc.drawLine(x, y, x, y+r/2);
+        dc.setPenWidth(1);
     }
 }

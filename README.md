@@ -1,12 +1,12 @@
 # Weather Now
 
-A personal Garmin Connect IQ widget with five pages based on the [Forerunner 965 weather screens](https://support.garmin.com/en-US/?faq=Mxs4eRXzRdAYJ0h7yyWaj9). The standard build uses [Open-Meteo’s free tier](https://open-meteo.com/en/pricing) for noncommercial use. It needs no account, trial, API key or server of your own. Live updates use a paired phone with Garmin Connect and internet access.
+A personal Garmin Connect IQ widget with six pages based on the [Forerunner 965 weather screens](https://support.garmin.com/en-US/?faq=Mxs4eRXzRdAYJ0h7yyWaj9). The standard build uses [Open-Meteo’s free tier](https://open-meteo.com/en/pricing) for noncommercial use. It needs no account, trial, API key or server of your own. Live updates use a paired phone with Garmin Connect and internet access.
 
-![Forerunner 935 showing current weather, hourly wind and precipitation, daily highs and lows, a 12-hour chart and air quality](docs/fr935.png)
+![Forerunner 935 showing current weather, hourly and daily forecasts, a 12-hour chart, air quality and pressure](docs/fr935.png)
 
-![The same five screens on a Forerunner 965](docs/fr965.png)
+![The same six screens on a Forerunner 965](docs/fr965.png)
 
-These previews use sample data, simulator drawing commands and Garmin font measurements. Colors and typography can vary on a physical watch. Live pages show the provider name in place of “Demo”. The widget uses original weather icons and static skies. It does not include Garmin’s animated backgrounds or radar map.
+These previews use sample data, simulator drawing commands and Garmin font measurements. Colors and typography can vary on a physical watch. “Demo” marks sample readings. For live data, open **Menu → Data sources** to see the source and licence links. On touchscreens, the small information icon opens the weather source directly on the phone. The widget uses original weather icons and static skies. It does not include Garmin’s animated backgrounds or radar map.
 
 ## Choose the watch
 
@@ -66,7 +66,7 @@ Live simulator tests confirmed that Open-Meteo returned current conditions, hour
 | Action | Result |
 | --- | --- |
 | START or tap on the main widget on older models | Open the interactive pages. UP/DOWN on the main widget scrolls the system widget loop. |
-| UP/DOWN or vertical swipe in the interactive view | Move between the five pages. |
+| UP/DOWN or vertical swipe in the interactive view | Cycle through six pages. From Air Quality, press DOWN or swipe up for Pressure. From Now, press UP to go straight to Pressure. |
 | START or tap on Hourly | Cycle through four-hour groups. The white tick marks the selected group. |
 | Hold MENU, or press START on another interactive page | Refresh, update GPS, switch units, preview sample data or open source and licence links on the phone. |
 | BACK | Close the menu or return to the widget loop. |
@@ -77,7 +77,8 @@ Live simulator tests confirmed that Open-Meteo returned current conditions, hour
 - **Hourly** shows the next 12 forecast hours. Each precipitation percentage refers to the hour ending at the displayed time.
 - **Daily** shows the four days after today. The percentage is the highest hourly chance of precipitation for that day.
 - **Trend** uses an amber line for temperature and blue bars for precipitation probability from 0 to 100%.
-- **Conditions** shows dew point, UV index, humidity and the U.S. Air Quality Index when available. “Sensitive groups” abbreviates the AQI category for 101–150. The left gauge shows humidity and the right gauge shows UV. If air quality is unavailable, the page shows the weather description instead. Dashes indicate unavailable values.
+- **Air Quality** shows dew point, UV index, humidity and the U.S. Air Quality Index when available. “Sensitive groups” abbreviates the AQI category for 101–150. The left gauge shows humidity and the right gauge shows UV. If air quality is unavailable, the page shows the weather description under **Conditions**.
+- **Pressure** shows the forecast location’s mean sea-level pressure, visibility and cloud cover from the [current weather response](https://open-meteo.com/en/docs). The page uses hPa and km in metric mode or inHg and miles in imperial mode. It works independently of the air quality request. Dashes indicate unavailable readings. The watch’s own barometer is not used.
 
 ## Refresh and troubleshooting
 

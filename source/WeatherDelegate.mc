@@ -21,7 +21,7 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         if (!_view.interactive) {
             var details = new WeatherView(true);
             WatchUi.pushView(details, new WeatherDelegate(details), WatchUi.SLIDE_UP);
-        } else if (_view.page == 1 && _view.moreHours()) {
+        } else if (_view.page == WeatherPage.HOURLY && _view.moreHours()) {
             return true;
         } else {
             return onMenu();
@@ -31,7 +31,7 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
 
     function onTap(event as WatchUi.ClickEvent) as Boolean {
         var point = event.getCoordinates();
-        if (_view.onLogo(point[0], point[1])) {
+        if (_view.onSource(point[0], point[1])) {
             openProvider();
             return true;
         }
@@ -52,10 +52,10 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         if (!data.demo) { menu.addItem("Preview", :demo); }
         if (data.demo && Settings.read("demo") != true) { menu.addItem("Exit preview", :exitDemo); }
         menu.addItem(data.metric ? "Use °F / mph" : "Use °C / km/h", :units);
-        menu.addItem(Source.NAME, :provider);
         if (Source.METEO) {
-            menu.addItem("CAMS ENSEMBLE", :cams);
-            menu.addItem("CC BY 4.0", :license);
+            menu.addItem("Data sources", :sources);
+        } else {
+            menu.addItem(Source.NAME, :provider);
         }
         WatchUi.pushView(menu, new WeatherMenu(), WatchUi.SLIDE_UP);
         return true;
@@ -71,6 +71,15 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
         var client = weatherApp().client;
         if (item == :refresh || item == :gps) { client.refresh(true, item == :gps); }
         if (item == :demo || item == :exitDemo) { weatherApp().restart(item == :demo); }
+        if (item == :sources) {
+            var sources = new WatchUi.Menu();
+            sources.setTitle("Data sources");
+            sources.addItem(Source.NAME, :provider);
+            sources.addItem("CAMS ENSEMBLE", :cams);
+            sources.addItem("CC BY 4.0", :license);
+            WatchUi.pushView(sources, new WeatherMenu(), WatchUi.SLIDE_UP);
+            return;
+        }
         if (item == :provider) { openProvider(); }
         if (item == :cams) { openWeatherLink("https://open-meteo.com/en/docs/air-quality-api"); }
         if (item == :license) { openWeatherLink("https://creativecommons.org/licenses/by/4.0/"); }

@@ -19,6 +19,10 @@ module Forecast {
     const DEW = 7;
     const UV = 8;
     const PHRASE = 9;
+    const PRESSURE = 10;   // hPa
+    const VISIBILITY = 11; // km
+    const CLOUD_COVER = 12; // percent
+    const CURRENT_SIZE = 13;
 
     function number(value) {
         return (value instanceof Lang.Number || value instanceof Lang.Float ||
@@ -46,6 +50,19 @@ module Forecast {
     function speed(kph, metric) {
         if (kph == null) { return null; }
         return round(metric ? kph : kph / 1.609344);
+    }
+
+    function pressureLabel(hpa, metric) {
+        if (hpa == null) { return "--"; }
+        return metric ? round(hpa).toString() : (hpa / 33.86389).format("%.2f");
+    }
+
+    function visibilityLabel(km, metric) {
+        if (km == null) { return "--"; }
+        var distance = metric ? km : km / 1.609344;
+        if (distance > 0 && distance < 0.1) { return "<0.1"; }
+        if (distance > 0 && distance < 10) { return distance.toFloat().format("%.1f"); }
+        return round(distance).toString();
     }
 
     function compass(degrees) {

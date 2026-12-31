@@ -26,12 +26,12 @@ class WeatherGlance extends WatchUi.GlanceView {
         var showReading = false;
         if (demo) {
             text = metric ? "23°" : "73°";
-        } else if (attribution == null) {
+        } else if (!Source.METEO && attribution == null) {
             line = "Set API key";
         } else if (saved instanceof Lang.Array && (saved.size() == 5 || saved.size() == 8) &&
                    (city == null || city.equals("") || city.equals(saved[0]))) {
             var reading = saved[2];
-            if (reading instanceof Lang.Array && reading.size() == 10 &&
+            if (reading instanceof Lang.Array && (reading.size() == 10 || reading.size() == 13) &&
                 reading[0] instanceof Lang.Number && (reading[2] instanceof Lang.Number ||
                 reading[2] instanceof Lang.Float || reading[2] instanceof Lang.Double ||
                 reading[2] instanceof Lang.Long)) {
@@ -53,11 +53,8 @@ class WeatherGlance extends WatchUi.GlanceView {
             if (dc.getTextWidthInPixels(text, font) > w*3/8) { font = Graphics.FONT_SMALL; }
             dc.drawText(w/5, h/2, font, text, center);
             if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = "Weather"; }
-            dc.drawText(w*2/3, h/3, Graphics.FONT_XTINY, line, center);
-            if (attribution instanceof Lang.String) {
-                dc.setColor(0xaaaaaa, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(w*2/3, h*2/3, Graphics.FONT_XTINY, attribution, center);
-            } else {
+            dc.drawText(w*2/3, attribution == null ? h/2 : h/3, Graphics.FONT_XTINY, line, center);
+            if (attribution != null) {
                 var mark = WatchUi.loadResource(attribution);
                 dc.drawBitmap(w*2/3-mark.getWidth()/2, h*2/3-mark.getHeight()/2, mark);
             }

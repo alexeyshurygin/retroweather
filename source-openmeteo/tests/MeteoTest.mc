@@ -17,6 +17,7 @@ module MeteoFixture {
             "utc_offset_seconds"=>offset,
             "current"=>{"time"=>now, "temperature_2m"=>-5.4, "apparent_temperature"=>-11,
                 "relative_humidity_2m"=>93, "dew_point_2m"=>-6, "uv_index"=>0,
+                "pressure_msl"=>1013.25, "visibility"=>16500, "cloud_cover"=>48,
                 "wind_speed_10m"=>16.1, "wind_direction_10m"=>225, "is_day"=>0, "weather_code"=>2},
             "hourly"=>{
                 "time"=>list,
@@ -79,6 +80,10 @@ function testFreeForecast(logger) {
     Test.assertEqual("unixtime", client.params["timeformat"]);
     Test.assertEqual("13", client.params["forecast_hours"]);
     Test.assertEqual("5", client.params["forecast_days"]);
+    var fields = client.params["current"] as Lang.String;
+    Test.assert(fields.find("pressure_msl") != null);
+    Test.assert(fields.find("visibility") != null);
+    Test.assert(fields.find("cloud_cover") != null);
     var headers = {};
     Test.assertEqual(client.lastPath, client.service.endpoint(client.lastPath, headers));
     Test.assertEqual(0, headers.size());
@@ -107,6 +112,9 @@ function testFreeForecast(logger) {
     Test.assertEqual(93, row[Forecast.HUMIDITY]);
     Test.assertEqual(-6, row[Forecast.DEW]);
     Test.assertEqual(0, row[Forecast.UV]);
+    Test.assertEqual(1013.25, row[Forecast.PRESSURE]);
+    Test.assertEqual(16.5, row[Forecast.VISIBILITY]);
+    Test.assertEqual(48, row[Forecast.CLOUD_COVER]);
     Test.assertEqual(10, Forecast.speed(row[Forecast.SPEED], false));
     client.response(200, MeteoFixture.air(now, 101));
     Test.assert(!client.busy && client.error.equals(""));
@@ -239,6 +247,9 @@ function testMeteoCacheAndRecovery(logger) {
     Test.assertEqual(12, restored.hours.size());
     Test.assertEqual(5, restored.days.size());
     Test.assertEqual(38, restored.airIndex);
+    Test.assertEqual(1013.25, restored.detail(Forecast.PRESSURE));
+    Test.assertEqual(16.5, restored.detail(Forecast.VISIBILITY));
+    Test.assertEqual(48, restored.detail(Forecast.CLOUD_COVER));
     Test.assertEqual(-18000, restored.offset);
     Test.assertEqual(0, restored.today(now));
     Test.assert(!restored.needs(0, now+1199));
@@ -301,6 +312,7 @@ function testAirQualityIsOptional(logger) {
     client.response(503, null);
     Test.assert(client.data.airIndex == null);
     Test.assert(!client.busy && client.error.equals(""));
+    Test.assertEqual(1013.25, client.data.detail(Forecast.PRESSURE));
     Test.assertEqual(12, client.data.hours.size());
     Test.assertEqual(5, client.data.days.size());
     var fresh = new WeatherStore();
@@ -324,11 +336,19 @@ function testAirQualityIsOptional(logger) {
 function testIncompleteConditions(logger) {
     var now = Time.now().value();
     var row = OpenMeteo.current({"time"=>now, "temperature_2m"=>0,
+        "pressure_msl"=>0, "visibility"=>-1, "cloud_cover"=>101,
         "relative_humidity_2m"=>120, "wind_speed_10m"=>-5, "uv_index"=>-1}) as Lang.Array;
     Test.assertEqual(0, row[Forecast.TEMP]);
     Test.assertEqual(0, row[Forecast.ICON]);
     Test.assert(row[Forecast.PHRASE] == null && row[Forecast.HUMIDITY] == null);
     Test.assert(row[Forecast.SPEED] == null && row[Forecast.UV] == null);
+    Test.assert(row[Forecast.PRESSURE] == null && row[Forecast.VISIBILITY] == null);
+    Test.assert(row[Forecast.CLOUD_COVER] == null);
+    var clear = OpenMeteo.current({"time"=>now, "temperature_2m"=>0,
+        "visibility"=>0, "cloud_cover"=>0}) as Lang.Array;
+    Test.assert(clear[Forecast.PRESSURE] == null);
+    Test.assertEqual(0.0, clear[Forecast.VISIBILITY]);
+    Test.assertEqual(0, clear[Forecast.CLOUD_COVER]);
     var data = new WeatherStore();
     Test.assert(data.accept(0, row, now));
     Test.assert(!data.accept(0, row, now+86400));
