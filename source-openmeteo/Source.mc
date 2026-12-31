@@ -1,6 +1,5 @@
 using Toybox.Graphics as G;
 
-(:glance)
 module Source {
     const NAME = "Open-Meteo";
     const URL = "https://open-meteo.com/";
@@ -9,8 +8,8 @@ module Source {
     const FIXED = "coordinates";
     const METEO = true;
 
-    (:amoled)
-    function configured() { return true; }
+    (:amoled, :glance)
+    function glanceAttribution() { return NAME; }
 
     function draw(dc, x, y) {
         dc.setColor(0xaaaaaa, G.COLOR_TRANSPARENT);

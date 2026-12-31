@@ -21,10 +21,12 @@ class WeatherGlance extends WatchUi.GlanceView {
         var units = Application.Properties.getValue("units");
         var metric = units == 1 || (units == 0 && System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC);
         var demo = Application.Properties.getValue("demo") == true;
-        var logo = false;
+        // The glance process cannot call the foreground widget's drawing code.
+        var attribution = demo ? null : Source.glanceAttribution();
+        var showReading = false;
         if (demo) {
             text = metric ? "23°" : "73°";
-        } else if (!Source.configured()) {
+        } else if (attribution == null) {
             line = "Set API key";
         } else if (saved instanceof Lang.Array && (saved.size() == 5 || saved.size() == 8) &&
                    (city == null || city.equals("") || city.equals(saved[0]))) {
@@ -38,7 +40,7 @@ class WeatherGlance extends WatchUi.GlanceView {
                     text = Math.round(metric ? reading[2] : reading[2] * 1.8 + 32).toNumber().toString() + "°";
                     line = age >= 3600 ? (age/3600).toString() + "h ago" : reading[9];
                     if (!(line instanceof Lang.String)) { line = "Weather"; }
-                    logo = true;
+                    showReading = true;
                 }
             }
         }
@@ -46,13 +48,19 @@ class WeatherGlance extends WatchUi.GlanceView {
         var center = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         if (demo) {
             dc.drawText(w/2, h/2, Graphics.FONT_MEDIUM, "Demo  " + text, center);
-        } else if (logo) {
+        } else if (showReading) {
             var font = Graphics.FONT_LARGE;
             if (dc.getTextWidthInPixels(text, font) > w*3/8) { font = Graphics.FONT_SMALL; }
             dc.drawText(w/5, h/2, font, text, center);
             if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = "Weather"; }
             dc.drawText(w*2/3, h/3, Graphics.FONT_XTINY, line, center);
-            Source.draw(dc, w*2/3, h*2/3);
+            if (attribution instanceof Lang.String) {
+                dc.setColor(0xaaaaaa, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(w*2/3, h*2/3, Graphics.FONT_XTINY, attribution, center);
+            } else {
+                var mark = WatchUi.loadResource(attribution);
+                dc.drawBitmap(w*2/3-mark.getWidth()/2, h*2/3-mark.getHeight()/2, mark);
+            }
         } else {
             var titleFont = dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) > w-8 ?
                 Graphics.FONT_XTINY : Graphics.FONT_SMALL;
