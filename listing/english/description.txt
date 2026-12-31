@@ -1,0 +1,16 @@
+A free weather widget that works on older Forerunners, too. No subscription or API key required.
+
+Will it rain before you get back? The 12-hour chart puts temperature and rain chances on the same screen. Follow the amber line for temperature and the blue bars for precipitation.
+
+• Now shows the temperature, what it feels like, today’s high and low, and the wind.
+• Hourly shows the next 12 hours in groups of four, with wind and precipitation chances.
+• Daily shows highs, lows, and precipitation chances for the next four days.
+• Conditions shows humidity, dew point, UV index, and U.S. air quality when available.
+
+On older watches, press START to open the widget, then use UP and DOWN to change screens. On Hourly, press START or tap to see the next four hours. Switch between °C and °F in the menu.
+
+Live weather requires a paired phone running Garmin Connect with internet access. The widget checks for updates when you open it. You can also refresh manually. Saved forecasts remain available for up to 24 hours.
+
+Use GPS or set a fixed location. The widget sends coordinates rounded to two decimal places to Open-Meteo for weather and air quality.
+
+Weather data by Open-Meteo (https://open-meteo.com/). Air quality from CAMS ENSEMBLE via Open-Meteo (https://open-meteo.com/en/docs/air-quality-api). The widget rounds values, converts units, and displays local times and weather icons. Data licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).

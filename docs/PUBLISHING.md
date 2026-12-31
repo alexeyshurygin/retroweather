@@ -4,7 +4,7 @@ These instructions cover the public Open-Meteo edition. The build command runs l
 
 ## Before submitting
 
-- Test the live widget on a watch with Garmin Connect. Check a fresh GPS fix, a fixed location, a manual refresh, switching units and opening the saved forecast while the phone is disconnected. Check the glance on the 965. Capture actual screenshots of the pages for the store. The README previews are illustrations.
+- Test the live widget on a watch with Garmin Connect. Check a fresh GPS fix, a fixed location, a manual refresh, switching units and opening the saved forecast while the phone is disconnected. Check the glance on the 965 and compare the screen images below with the installed version.
 - Review [Garmin’s app guidelines](https://developer.garmin.com/connect-iq/articles/app-review-guidelines/Overview.html). Use original branding and make the location use, phone requirement and limitations clear. Check the permission flow on a fresh installation and obtain any required consent.
 - Review and personalize the [privacy notice draft](PRIVACY.md). Verify the publisher identity, working contact route and applicable privacy requirements. Make the notice publicly available and include its link in the listing. A local file path will not work for users.
 - Check [Open-Meteo’s terms](https://open-meteo.com/en/terms) and [usage limits](https://open-meteo.com/en/pricing). This build is intended for a noncommercial, ad-free widget with no subscription. The free service limits requests by application and IP address. Its 10,000 daily calls are not a guaranteed allowance per watch. Some requests count as more than one call. Reassess capacity if the audience grows. Arrange commercial access before monetizing.
@@ -17,17 +17,19 @@ These instructions cover the public Open-Meteo edition. The build command runs l
 3. After validation, complete the listing with the app name, version, description, support details, privacy notice link, screenshots and any other requested details. Use the free option for this noncommercial edition. Describe both permissions. **Positioning** supplies local coordinates. **Communications** requests forecasts through the phone and opens provider links.
 4. Submit for review. [Garmin’s submission guide](https://developer.garmin.com/connect-iq/submit-an-app/) explains how the developer can preview and download the app while it is pending. Public availability follows approval. For updates, export a fresh package and update the existing listing.
 
-## Suggested listing text
+## RetroWeather listing files
 
-### Weather Now
+The store title and hero use **RetroWeather**. The signed packages still use **Weather Now** or **Weather Now Beta** on the watch. Check that the chosen store name, privacy notice and installed name make sense together before publishing.
 
-Check the next 12 hours and the next four days from your wrist. See the current and feels-like temperatures, wind, precipitation chances and daily highs and lows. The trend chart combines temperature and precipitation. The conditions page shows humidity, dew point, UV index and U.S. air quality when available.
+| Connect IQ field | File |
+| --- | --- |
+| Cover image | [500 × 500 PNG](../listing/cover-500.png) |
+| Screen images | [Five 965 previews](../listing/screens) or [five 935 previews](../listing/screens-935) |
+| Optional device icons | [64 colors](../listing/icons/icon-64colors.png) and [24-bit RGB](../listing/icons/icon-24bit.png), both 128 × 128 |
+| English text | [Title](../listing/english/title.txt), [description](../listing/english/description.txt) and [what’s new](../listing/english/whats-new.txt) |
+| Optional hero | [1440 × 720 PNG](../listing/hero-1440x720.png) |
 
-Open the widget for a forecast. On older watches press START to enter the pages, then use UP and DOWN. On Hourly, press START or tap to see the next four hours. Use the menu to refresh, get a new GPS fix or switch between Celsius and Fahrenheit.
-
-Live weather requires an internet-connected phone running Garmin Connect. Weather Now sends coordinates rounded to two decimals to Open-Meteo. Set a fixed location in the app settings to skip GPS. Saved readings are available offline for up to 24 hours. Forecasts update when you open or refresh the widget. The 965 glance shows the last saved reading.
-
-[Weather data by Open-Meteo](https://open-meteo.com/). Air quality from [CAMS ENSEMBLE](https://confluence.ecmwf.int/spaces/CKB/pages/202173092/CAMS+Regional+European+air+quality+analysis+and+forecast+data+documentation) via Open-Meteo. Data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), formatted for the watch with rounded values, unit conversions, local times and condition icons.
+Upload the PNG files individually. The numbered previews show the widget’s demo data rendered from simulator drawing commands. See the [artwork notes](STORE-ARTWORK.md) for the generation prompts and rendering details.
 
 ## Reviewer notes
 

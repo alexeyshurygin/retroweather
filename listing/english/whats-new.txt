@@ -1,0 +1,1 @@
+First release of RetroWeather. Check current conditions, the next 12 hours, and a four-day outlook. Choose GPS or a fixed location, switch between Celsius and Fahrenheit, and view your last forecast offline.
