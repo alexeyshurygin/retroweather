@@ -24,7 +24,7 @@ Check the exact model in Garmin Express or on the watch. Garmin’s [Connect IQ 
 
 ## Build and install
 
-If you already have the correct `WEATHER.PRG`, start at step 1 below. To build from source, install Python 3.9+, Java, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) and the matching watch profile in SDK Manager. From the project root, run the command for your model.
+For a wireless install, see [private beta testing](#private-beta-testing). If you already have the correct `WEATHER.PRG`, start at step 1 below. To build from source, install Python 3.9+, Java, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) and the matching watch profile in SDK Manager. The build script needs only the Python standard library. If you created a virtual environment with `uv`, activate it with `source .venv/bin/activate` on your Mac. From the project root, run the command for your model.
 
 ```sh
 python3 scripts/build.py fr935
@@ -33,8 +33,19 @@ python3 scripts/build.py fr935
 This creates `build/fr935/WEATHER.PRG` with live Open-Meteo weather and automatic location. Substitute the target from the table for other watches. `--live` is an optional alias for the default.
 
 1. Connect the watch by USB using a data cable. On a Mac, an MTP watch may need an MTP file transfer app.
-2. [Copy the model-specific program](https://forums.garmin.com/developer/connect-iq/f/discussion/419051/sideloading-on-a-watch/2060657) to `GARMIN/APPS/WEATHER.PRG` on the watch. Eject it safely and disconnect. All variants share one application ID, so install only one at a time.
+2. [Copy the model-specific program](https://forums.garmin.com/developer/connect-iq/f/discussion/419051/sideloading-on-a-watch/2060657) to `GARMIN/APPS/WEATHER.PRG` on the watch. Eject it safely and disconnect. The direct-install builds share one application ID, so install only one of those at a time.
 3. Open **Weather Now** in the widget loop. On the 965, add the glance if needed, then open it to fetch the first forecast. Keep Garmin Connect online. Go outside for a GPS fix if prompted.
+
+## Private beta testing
+
+To install wirelessly on a 935 or 965, use [Garmin’s beta program](https://developer.garmin.com/connect-iq/core-topics/beta-apps/) and the Connect IQ Store phone app. Garmin’s direct installation of a local `.PRG` file uses USB.
+
+1. Run `python3 scripts/build.py --beta` to generate `build/beta/WeatherNowBeta.iq` for all supported watches. The command only creates a local file.
+2. On your Mac, sign in to [Garmin’s upload page](https://apps.garmin.com/en-US/developer/upload) with the account paired to your watches. **Select Beta App** when uploading `WeatherNowBeta.iq`. The checkbox makes the listing private. The filename alone does not.
+3. On your phone, sign in with that same account. Open **Weather Now Beta** from [your developer dashboard](https://apps.garmin.com/developer/dashboard) and follow its listing link into the Connect IQ Store app. A private beta is hidden from public search. If you cannot open the listing, see [Garmin’s developer forum instructions](https://forums.garmin.com/developer/connect-iq/f/discussion/427770/how-to-download-my-beta-test-app-to-my-device).
+4. Select the paired watch, tap **Install**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
+
+The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
 
 ## Location and units
 
@@ -93,7 +104,7 @@ node --test relay/server.test.mjs
 
 The simulator needs a graphical session. The native tests use isolated app storage and controlled replies. They cover time zones, location changes, unit conversion, WMO codes, incomplete data, cache expiry, failed requests and navigation. `--demo` produces `build/demo/<target>/WEATHER.PRG` with offline sample data. A plain `monkey.jungle` build uses Open-Meteo.
 
-The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selection and `PATH`. It uses a PKCS#8 DER key at `CIQ_DEVELOPER_KEY` or generates `.local/developer_key.der` with OpenSSL. Keep your signing key private and backed up. SDK 9.3.1 may report legacy property API warnings on the 235 and 630, an ignored glance annotation on older watches, and an implicit glance entry point on the 965.
+The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selection and `PATH`. It uses a PKCS#8 DER key at `CIQ_DEVELOPER_KEY` or generates `.local/developer_key.der` with OpenSSL. Keep your signing key private and backed up. When packaging all devices, SDK 9.3.1 reports the legacy property APIs on the 235 and 630 and skips variants that only support Connect IQ 1.3.1.
 
 ## Connect IQ Store
 

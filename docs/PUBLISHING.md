@@ -1,6 +1,6 @@
 # Publishing Weather Now
 
-These instructions cover the public Open-Meteo edition. The build command runs locally and never uploads a file.
+These instructions cover the public Open-Meteo edition. The build command runs locally and never uploads a file. For wireless testing on your own watches, follow the [private beta steps](../README.md#private-beta-testing). Keep the beta and public listings separate.
 
 ## Before submitting
 

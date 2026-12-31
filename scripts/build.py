@@ -22,6 +22,9 @@ BUILD = ROOT / "build"
 UNITS = {"auto": 0, "metric": 1, "imperial": 2}
 DEVICES = [p.attrib["id"] for p in ET.parse(ROOT / "manifest.xml").iterfind(".//{*}product")]
 SUFFIX = ".bat" if os.name == "nt" else ""
+# Keep the private beta updatable without changing the public app's identity.
+BETA_APP_ID = "c2a11e8347e8407e905fc3b886a500bc"
+TEST_APP_ID = "e553bee0ace54cf4868dff0dab2afee4"
 
 
 def sdk_bin():
@@ -111,7 +114,9 @@ def compile_widget(args, sdk, settings):
         mode = "demo"
     elif args.latitude is not None:
         mode = "fixed"
-    destination = BUILD / "store" if args.store else BUILD / mode / args.device
+    beta = args.package == "beta"
+    package_name = "WeatherNowBeta.iq" if beta else "WeatherNow.iq"
+    destination = BUILD / args.package if args.package else BUILD / mode / args.device
     destination.mkdir(parents=True, exist_ok=True)
     # monkeyc writes settings JSON, generated resources and debugging metadata
     # alongside its output. Only the signed program should leave this directory.
@@ -130,12 +135,12 @@ def compile_widget(args, sdk, settings):
         projects = ["monkey.jungle"]
         if args.accuweather:
             projects.append("accuweather.jungle")
-        if args.test:
-            # Test cases intentionally save sample data. Keep their application
-            # storage separate even when reusing a running simulator.
+        if args.test or beta:
+            # Separate IDs isolate simulator samples and beta installations
+            # from the production listing. Never rewrite the working manifest.
             ET.register_namespace("iq", "http://www.garmin.com/xml/connectiq")
             manifest = ET.parse(ROOT / "manifest.xml")
-            manifest.find("{*}application").set("id", "e553bee0ace54cf4868dff0dab2afee4")
+            manifest.find("{*}application").set("id", BETA_APP_ID if beta else TEST_APP_ID)
             manifest.write(work / "manifest.xml", encoding="utf-8")
             for name in projects:
                 shutil.copyfile(ROOT / name, work / name)
@@ -143,12 +148,17 @@ def compile_widget(args, sdk, settings):
             for folder in [ROOT / "tests", *ROOT.glob("source*"), *ROOT.glob("resources*")]:
                 if folder.is_dir():
                     shutil.copytree(folder, work / folder.name)
+            if beta:
+                strings_path = work / "resources/strings/strings.xml"
+                strings = ET.parse(strings_path)
+                strings.find("string[@id='AppName']").text = "Weather Now Beta"
+                strings.write(strings_path, encoding="utf-8", xml_declaration=True)
         jungle.write_text(config)
         projects.append(str(jungle.relative_to(ROOT)))
         # A store export signs all the hardware variants in the manifest.
         # The .iq contains their settings, so no per-watch JSON is emitted.
-        program = work / ("WeatherNow.iq" if args.store else "WEATHER.prg")
-        target = ["-e"] if args.store else ["-d", args.device]
+        program = work / (package_name if args.package else "WEATHER.prg")
+        target = ["-e"] if args.package else ["-d", args.device]
         command = [sdk / ("monkeyc" + SUFFIX), *target, "-f",
                    ";".join(projects), "-o", program, "-y", key,
                    "-w", "-O", "3z", "-t" if args.test else "-r"]
@@ -161,15 +171,17 @@ def compile_widget(args, sdk, settings):
         print(output.rstrip())
         if result.returncode or not program.is_file():
             sys.exit("Connect IQ build failed.")
-        if not args.store:
+        if not args.package:
             actual = json.loads((work / "WEATHER-settings.json").read_text())["settings"]
             visible = {k: v for k, v in settings.items() if k not in ("relayUrl", "relayToken")}
             if {s["key"]: s["defaultValue"] for s in actual} != visible:
                 sys.exit("Compiler output did not match the selected widget settings.")
         program.chmod(0o600)
-        final = program.replace(destination / ("WeatherNow.iq" if args.store else "WEATHER.PRG"))
-    name = "Connect IQ Store" if args.store else args.device
+        final = program.replace(destination / (package_name if args.package else "WEATHER.PRG"))
+    name = "Connect IQ " + args.package.title() if args.package else args.device
     print(f"{name}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
+    if beta:
+        print("Select 'Beta App' on Garmin's upload page to keep this listing private.")
     if settings.get("apiKey"):
         print("This file includes your API key. Install it only on your own watch.")
     if args.relay_url:
@@ -229,7 +241,10 @@ def main():
     parser.add_argument("device", nargs="?", choices=DEVICES, help="watch target (default fr935)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true", help="use Open-Meteo with no key (default)")
-    mode.add_argument("--store", action="store_true", help="export the public Open-Meteo .iq for all models locally")
+    mode.add_argument("--store", dest="package", action="store_const", const="store",
+                      help="export the public Open-Meteo .iq for all models locally")
+    mode.add_argument("--beta", dest="package", action="store_const", const="beta",
+                      help="export a separate .iq for private Connect IQ beta testing")
     mode.add_argument("--relay-url", default="", help="use a personal HTTPS forecast relay")
     mode.add_argument("--demo", action="store_true", help="open directly in offline preview mode")
     mode.add_argument("--test", action="store_true", help="run the native simulator test suite")
@@ -241,10 +256,10 @@ def main():
     parser.add_argument("--location-key", default="", help="fixed AccuWeather location key instead of GPS")
     parser.add_argument("--city", default="", help="display label for the fixed location")
     args = parser.parse_args()
-    if args.store and (args.device or args.simulate or args.accuweather or args.location_key or
-                       args.latitude is not None or args.longitude is not None or args.city or args.units != "auto"):
-        parser.error("--store exports all models with Open-Meteo, automatic location and watch units")
-    if not args.device and not args.store:
+    if args.package and (args.device or args.simulate or args.accuweather or args.location_key or
+                         args.latitude is not None or args.longitude is not None or args.city or args.units != "auto"):
+        parser.error(f"--{args.package} exports all models with Open-Meteo, automatic location and watch units")
+    if not args.device and not args.package:
         args.device = "fr935"
     if args.relay_url:
         args.accuweather = True
