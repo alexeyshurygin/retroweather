@@ -18,10 +18,16 @@ function testUnits(logger) {
 
 (:test)
 function testPressureAndVisibilityUnits(logger) {
-    Test.assertEqual("1013", Forecast.pressureLabel(1013.25, true));
-    Test.assertEqual("29.92", Forecast.pressureLabel(1013.25, false));
-    Test.assertEqual("1000", Forecast.pressureLabel(999.8, true));
-    Test.assertEqual("--", Forecast.pressureLabel(null, true));
+    Test.assertEqual("mmHg", Forecast.pressureUnitLabel(Forecast.MMHG));
+    Test.assertEqual("hPa", Forecast.pressureUnitLabel(Forecast.HPA));
+    Test.assertEqual("inHg", Forecast.pressureUnitLabel(Forecast.INHG));
+    Test.assertEqual("760", Forecast.pressureLabel(1013.25, Forecast.MMHG));
+    Test.assertEqual("762", Forecast.pressureLabel(1016.4, Forecast.MMHG));
+    Test.assertEqual("751", Forecast.pressureLabel(1000.6, Forecast.MMHG));
+    Test.assertEqual("1013", Forecast.pressureLabel(1013.25, Forecast.HPA));
+    Test.assertEqual("29.92", Forecast.pressureLabel(1013.25, Forecast.INHG));
+    Test.assertEqual("1000", Forecast.pressureLabel(999.8, Forecast.HPA));
+    Test.assertEqual("--", Forecast.pressureLabel(null, Forecast.MMHG));
     Test.assertEqual("0", Forecast.visibilityLabel(0, true));
     Test.assertEqual("<0.1", Forecast.visibilityLabel(0.05, true));
     Test.assertEqual("0.5", Forecast.visibilityLabel(0.5, true));

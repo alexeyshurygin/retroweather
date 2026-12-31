@@ -441,13 +441,13 @@ class WeatherView extends WatchUi.View {
 
     private function pressure(dc, data as WeatherStore) {
         centered(dc, 52, G.FONT_SMALL, "Pressure", WHITE, 259);
-        var value = Forecast.pressureLabel(data.detail(Forecast.PRESSURE), data.metric);
+        var value = Forecast.pressureLabel(data.detail(Forecast.PRESSURE), data.pressureUnit);
         var font = _w >= 400 || _h < 200 ? G.FONT_NUMBER_MEDIUM : G.FONT_NUMBER_HOT;
-        if (value.equals("--") || (!data.metric && dc.getTextWidthInPixels(".", font) == 0)) {
+        if (value.equals("--") || (data.pressureUnit == Forecast.INHG && dc.getTextWidthInPixels(".", font) == 0)) {
             font = G.FONT_LARGE;
         }
         centered(dc, 141, font, value, WHITE, 350);
-        var unit = data.metric ? "hPa" : "inHg";
+        var unit = Forecast.pressureUnitLabel(data.pressureUnit);
         var stale = data.needs(0, _time);
         if (stale) { unit += "   " + Forecast.ageLabel(_time-data.stamps[0]); }
         centered(dc, 216, G.FONT_XTINY, unit, stale ? GOLD : BLUE, 312);

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
 BUILD = ROOT / "build"
 UNITS = {"auto": 0, "metric": 1, "imperial": 2}
+PRESSURE_UNITS = {"mmhg": 0, "hpa": 1, "inhg": 2}
 DEVICES = [p.attrib["id"] for p in ET.parse(ROOT / "manifest.xml").iterfind(".//{*}product")]
 SUFFIX = ".bat" if os.name == "nt" else ""
 # Keep the private beta updatable without changing the public app's identity.
@@ -72,7 +73,8 @@ def options(args):
     # environment secret to the compiler or simulator.
     key = os.environ.pop("ACCUWEATHER_API_KEY", "").strip()
     token = os.environ.pop("WEATHER_RELAY_TOKEN", "").strip()
-    common = {"demo": args.demo, "units": UNITS[args.units], "city": args.city}
+    common = {"demo": args.demo, "units": UNITS[args.units], "city": args.city,
+              "pressureUnit": PRESSURE_UNITS[args.pressure_unit]}
     if not args.accuweather:
         point = "" if args.latitude is None else f"{args.latitude:.2f},{args.longitude:.2f}"
         return {**common, "coordinates": point}
@@ -251,14 +253,17 @@ def main():
     parser.add_argument("--accuweather", action="store_true", help="opt in to the separate AccuWeather build")
     parser.add_argument("--simulate", action="store_true", help="open the build in the simulator")
     parser.add_argument("--units", choices=UNITS, default="auto")
+    parser.add_argument("--pressure-unit", type=str.lower, choices=PRESSURE_UNITS, default="mmhg",
+                        help="initial pressure unit, independent of --units (default mmHg)")
     parser.add_argument("--latitude", type=float, help="fixed Open-Meteo latitude in degrees")
     parser.add_argument("--longitude", type=float, help="fixed Open-Meteo longitude in degrees")
     parser.add_argument("--location-key", default="", help="fixed AccuWeather location key instead of GPS")
     parser.add_argument("--city", default="", help="display label for the fixed location")
     args = parser.parse_args()
     if args.package and (args.device or args.simulate or args.accuweather or args.location_key or
-                         args.latitude is not None or args.longitude is not None or args.city or args.units != "auto"):
-        parser.error(f"--{args.package} exports all models with Open-Meteo, automatic location and watch units")
+                         args.latitude is not None or args.longitude is not None or args.city or
+                         args.units != "auto" or args.pressure_unit != "mmhg"):
+        parser.error(f"--{args.package} exports all models with Open-Meteo, automatic location, watch units and mmHg")
     if not args.device and not args.package:
         args.device = "fr935"
     if args.relay_url:
@@ -284,7 +289,7 @@ def main():
         parser.error("--city requires fixed coordinates or an AccuWeather location key")
     if len(args.city) > 40 or len(args.location_key) > 40:
         parser.error("Keep the location key and city label to 40 characters each.")
-    if args.test and (args.simulate or args.location_key or args.units != "auto"):
+    if args.test and (args.simulate or args.location_key or args.units != "auto" or args.pressure_unit != "mmhg"):
         parser.error("--test already starts the simulator and uses default settings")
     if args.demo and args.location_key:
         parser.error("--demo uses offline sample data with no location")

@@ -13,6 +13,7 @@ class WeatherStore {
     var stamps as Lang.Array = [0, 0, 0];
     var demo = false;
     var metric = true;
+    var pressureUnit = Forecast.MMHG;
     var clock24 = true;
     var offset = null;
     var airIndex = null;
@@ -20,6 +21,8 @@ class WeatherStore {
 
     function initialize() {
         metric = Settings.metric();
+        var unit = Settings.read("pressureUnit");
+        if (unit == Forecast.HPA || unit == Forecast.INHG) { pressureUnit = unit; }
         clock24 = Toybox.System.getDeviceSettings().is24Hour;
     }
 

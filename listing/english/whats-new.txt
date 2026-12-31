@@ -1,1 +1,5 @@
-Pressure now has its own page after Air Quality. Press DOWN or swipe up to see sea-level pressure, visibility, and cloud cover. Source links are available under Menu → Data sources.
+From Air Quality, press DOWN or swipe up to see sea-level pressure, visibility, and cloud cover.
+
+Pressure defaults to mmHg. Choose mmHg, hPa, or inHg under Menu → Pressure units on the watch or in Connect IQ settings. Your other units stay the same.
+
+Source links are available under Menu → Data sources.

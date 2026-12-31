@@ -52,6 +52,7 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         if (!data.demo) { menu.addItem("Preview", :demo); }
         if (data.demo && Settings.read("demo") != true) { menu.addItem("Exit preview", :exitDemo); }
         menu.addItem(data.metric ? "Use °F / mph" : "Use °C / km/h", :units);
+        menu.addItem("Pressure units", :pressureUnits);
         if (Source.METEO) {
             menu.addItem("Data sources", :sources);
         } else {
@@ -71,6 +72,17 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
         var client = weatherApp().client;
         if (item == :refresh || item == :gps) { client.refresh(true, item == :gps); }
         if (item == :demo || item == :exitDemo) { weatherApp().restart(item == :demo); }
+        if (item == :pressureUnits) {
+            var units = new WatchUi.Menu();
+            units.setTitle("Pressure units");
+            var ids = [:mmHg, :hPa, :inHg];
+            for (var i = 0; i < ids.size(); ++i) {
+                var label = Forecast.pressureUnitLabel(i);
+                units.addItem(i == client.data.pressureUnit ? label + " *" : label, ids[i]);
+            }
+            WatchUi.pushView(units, new WeatherMenu(), WatchUi.SLIDE_UP);
+            return;
+        }
         if (item == :sources) {
             var sources = new WatchUi.Menu();
             sources.setTitle("Data sources");
@@ -85,7 +97,12 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
         if (item == :license) { openWeatherLink("https://creativecommons.org/licenses/by/4.0/"); }
         if (item == :units) {
             client.data.metric = !client.data.metric;
-            PropertyStore.units(client.data.metric ? 1 : 2);
+            PropertyStore.setSetting("units", client.data.metric ? 1 : 2);
+        }
+        if (item == :mmHg || item == :hPa || item == :inHg) {
+            var unit = item == :hPa ? Forecast.HPA : (item == :inHg ? Forecast.INHG : Forecast.MMHG);
+            PropertyStore.setSetting("pressureUnit", unit);
+            client.data.pressureUnit = unit;
         }
         WatchUi.requestUpdate();
     }

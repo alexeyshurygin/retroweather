@@ -59,6 +59,8 @@ python3 scripts/build.py fr935 --latitude 40.71 --longitude -74.01 --city 'New Y
 
 `--city` is an optional display label. The coordinates select the forecast. The widget uses the forecast location’s UTC offset for hour and day labels and the watch’s 12/24-hour preference. `--units` accepts `auto` (watch temperature setting), `metric` (°C and km/h) or `imperial` (°F and mph). The menu lets you switch units on the watch.
 
+Pressure defaults to **mmHg** (millimeters of mercury). Choose **Menu → Pressure units** on the watch or **Pressure units** in the widget’s Connect IQ settings to select **mmHg**, **hPa** or **inHg**. The choice is saved independently of temperature, wind and distance. For a sideloaded build, set the initial value with `--pressure-unit mmHg`, `--pressure-unit hPa` or `--pressure-unit inHg`.
+
 Live simulator tests confirmed that Open-Meteo returned current conditions, hourly and daily forecasts, and air quality. Testing on physical watches is still pending.
 
 ## Controls
@@ -78,7 +80,7 @@ Live simulator tests confirmed that Open-Meteo returned current conditions, hour
 - **Daily** shows the four days after today. The percentage is the highest hourly chance of precipitation for that day.
 - **Trend** uses an amber line for temperature and blue bars for precipitation probability from 0 to 100%.
 - **Air Quality** shows dew point, UV index, humidity and the U.S. Air Quality Index when available. “Sensitive groups” abbreviates the AQI category for 101–150. The left gauge shows humidity and the right gauge shows UV. If air quality is unavailable, the page shows the weather description under **Conditions**.
-- **Pressure** shows the forecast location’s mean sea-level pressure, visibility and cloud cover from the [current weather response](https://open-meteo.com/en/docs). The page uses hPa and km in metric mode or inHg and miles in imperial mode. It works independently of the air quality request. Dashes indicate unavailable readings. The watch’s own barometer is not used.
+- **Pressure** shows the forecast location’s mean sea-level pressure, visibility and cloud cover from the [current weather response](https://open-meteo.com/en/docs). Visibility uses kilometers in metric mode and miles in imperial mode. The page works independently of the air quality request. Dashes indicate unavailable readings. The watch’s own barometer is not used.
 
 ## Refresh and troubleshooting
 

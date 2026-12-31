@@ -24,6 +24,9 @@ module Forecast {
     const CLOUD_COVER = 12; // percent
     const CURRENT_SIZE = 13;
 
+    // The numeric IDs match the pressureUnit list in Connect IQ settings.
+    enum { MMHG, HPA, INHG }
+
     function number(value) {
         return (value instanceof Lang.Number || value instanceof Lang.Float ||
                 value instanceof Lang.Double || value instanceof Lang.Long) ? value : null;
@@ -52,9 +55,17 @@ module Forecast {
         return round(metric ? kph : kph / 1.609344);
     }
 
-    function pressureLabel(hpa, metric) {
+    function pressureUnitLabel(unit) {
+        if (unit == HPA) { return "hPa"; }
+        if (unit == INHG) { return "inHg"; }
+        return "mmHg";
+    }
+
+    function pressureLabel(hpa, unit) {
         if (hpa == null) { return "--"; }
-        return metric ? round(hpa).toString() : (hpa / 33.86389).format("%.2f");
+        if (unit == HPA) { return round(hpa).toString(); }
+        if (unit == INHG) { return (hpa / 33.86389).format("%.2f"); }
+        return round(hpa * 0.7500616).toString();
     }
 
     function visibilityLabel(km, metric) {

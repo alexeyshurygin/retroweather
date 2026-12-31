@@ -12,6 +12,13 @@
             <listEntry value="2">@Strings.Imperial</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.pressureUnit" title="@Strings.PressureUnitsLabel">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.MillimetersHg</listEntry>
+            <listEntry value="1">@Strings.Hectopascals</listEntry>
+            <listEntry value="2">@Strings.InchesHg</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.demo" title="@Strings.DemoLabel">
         <settingConfig type="boolean"/>
     </setting>

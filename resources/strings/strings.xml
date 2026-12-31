@@ -5,5 +5,9 @@
     <string id="UseWatch">Watch settings</string>
     <string id="Metric">Celsius, km/h</string>
     <string id="Imperial">Fahrenheit, mph</string>
+    <string id="PressureUnitsLabel">Pressure units</string>
+    <string id="MillimetersHg">mmHg</string>
+    <string id="Hectopascals">hPa</string>
+    <string id="InchesHg">inHg</string>
     <string id="DemoLabel">Preview with sample data</string>
 </strings>
