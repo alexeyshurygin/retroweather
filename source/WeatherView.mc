@@ -1,8 +1,6 @@
 using Toybox.Graphics as G;
 import Toybox.Lang;
 import Toybox.Math;
-import Toybox.Time;
-import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 // Layout coordinates are in the 965's 454-pixel space. The two axes scale
@@ -18,7 +16,6 @@ class WeatherView extends WatchUi.View {
     var group = 0;
     private var _w = 240;
     private var _h = 240;
-    private var _brand = null;
     private var _time = 0;
 
     function initialize(details) {
@@ -45,10 +42,6 @@ class WeatherView extends WatchUi.View {
 
     function onLogo(x, y) as Boolean {
         return !weatherApp().client.data.demo && y >= sy(375) && x >= _w/5 && x <= _w*4/5;
-    }
-
-    function onHide() as Void {
-        _brand = null;
     }
 
     private function sx(n) { return n * _w / 454; }
@@ -150,8 +143,7 @@ class WeatherView extends WatchUi.View {
             centered(dc, 399, G.FONT_XTINY, "Demo", GRAY, 194);
             return;
         }
-        if (_brand == null) { _brand = WatchUi.loadResource(Rez.Drawables.Provider); }
-        dc.drawBitmap((_w-_brand.getWidth())/2, sy(399)-_brand.getHeight()/2, _brand);
+        Source.draw(dc, _w/2, sy(399));
     }
 
     private function message(dc, client as WeatherClient) {
@@ -210,11 +202,12 @@ class WeatherView extends WatchUi.View {
         var age = _time-row[Forecast.EPOCH];
         var tag = Forecast.ageLabel(age);
         if (data.demo) { tag = "Now"; }
-        else if (client.busy) { tag = client.status; }
+        else if (client.busy && client.status.length() > 0) { tag = client.status; }
         else if (client.error.length() > 0) {
             tag = age < 1200 ? client.error : "Saved " + tag;
         }
         else if (data.place.length() > 0 && age < 3600) { tag = data.place; }
+        else if (age < 1200) { tag = "Now"; }
         centered(dc, 350, G.FONT_XTINY, tag, age >= 3600 || client.error.length() > 0 ? GOLD : WHITE, 299);
     }
 
@@ -252,8 +245,8 @@ class WeatherView extends WatchUi.View {
             }
             if (first+col >= series.size()) { continue; }
             var row = series[first+col];
-            var when = Gregorian.info(new Time.Moment(row[Forecast.EPOCH]), Time.FORMAT_SHORT);
-            var title = daily ? Forecast.weekday(when.day_of_week) : Forecast.hourLabel(when.hour, data.clock24);
+            var epoch = row[Forecast.EPOCH];
+            var title = daily ? Forecast.weekday(data.dayOf(epoch)) : Forecast.hourLabel(data.hourOf(epoch), data.clock24);
             label(dc, x, 115, G.FONT_XTINY, title, WHITE, sx(94));
             WeatherArt.icon(dc, x, sy(165), sy(27), row[Forecast.ICON]);
             var high = Forecast.temperature(row[Forecast.TEMP], data.metric);
@@ -276,7 +269,7 @@ class WeatherView extends WatchUi.View {
             // Compact AccuWeather responses omit wind and daily probabilities.
             // Show the night icon and a rain-chance bar in the available space.
             var pop = row[Forecast.POP];
-            if (daily && pop == null) {
+            if (daily && pop == null && row[Forecast.NIGHT] != 0) {
                 WeatherArt.icon(dc, x, sy(337), sy(19), row[Forecast.NIGHT]);
             } else if (!daily && row[Forecast.SPEED] == null) {
                 label(dc, x, 285, G.FONT_XTINY, percent(pop), BLUE, sx(94));
@@ -358,7 +351,7 @@ class WeatherView extends WatchUi.View {
             prevX = x;
             prevY = py;
             if (j == count-1 || (count > 2 && j == count*2/3-1) || (count > 4 && j == count/3-1)) {
-                var hour = Gregorian.info(new Time.Moment(row[Forecast.EPOCH]), Time.FORMAT_SHORT).hour;
+                var hour = data.hourOf(row[Forecast.EPOCH]);
                 label(dc, x, 348, G.FONT_XTINY, Forecast.hourLabel(hour, data.clock24), GRAY, sx(81));
             }
         }
@@ -398,7 +391,13 @@ class WeatherView extends WatchUi.View {
         gauge(dc, false, uvPct);
         var today = data.today(_time);
         var air = today < 0 ? null : data.days[today][Forecast.AIR];
-        heading(dc, data, air == null ? "Conditions" : "Air Quality", 0);
+        if (data.airIndex != null && _time-data.airTime < 7200) {
+            // Keep the first and last digits clear of the round screen edge.
+            centered(dc, 52, G.FONT_XTINY, "CAMS AQI " + data.airIndex.toString(), WHITE, 254);
+            air = Forecast.airLabel(data.airIndex);
+        } else {
+            heading(dc, data, air == null ? "Conditions" : "Air Quality", 0);
+        }
         if (air == null) {
             centered(dc, 105, G.FONT_MEDIUM, row[Forecast.PHRASE], WHITE, 318);
         } else {

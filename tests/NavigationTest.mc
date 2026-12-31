@@ -3,11 +3,9 @@ import Toybox.Test;
 (:test)
 function testWidgetNavigation(logger) {
     var app = weatherApp();
-    app.restart(false);
+    app.restart(true);
     var view = new WeatherView(true);
     var delegate = new WeatherDelegate(view);
-    Test.assert(!delegate.onNextPage());
-    Test.assert(delegate.onSelect());
     Test.assert(app.client.data.demo);
 
     // Older devices keep the root view in the system widget loop.

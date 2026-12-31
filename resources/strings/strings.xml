@@ -1,7 +1,5 @@
 <strings>
     <string id="AppName">Weather Now</string>
-    <string id="ApiKeyLabel">AccuWeather API key</string>
-    <string id="LocationLabel">Location key (empty for GPS)</string>
     <string id="CityLabel">City name for fixed location</string>
     <string id="UnitsLabel">Units</string>
     <string id="UseWatch">Watch settings</string>

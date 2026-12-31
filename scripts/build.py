@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a signed Garmin widget, or run the native Connect IQ tests."""
+"""Build Weather Now with free Open-Meteo data or run the Connect IQ tests."""
 
 import argparse
 import getpass
@@ -69,7 +69,13 @@ def options(args):
     # environment secret to the compiler or simulator.
     key = os.environ.pop("ACCUWEATHER_API_KEY", "").strip()
     token = os.environ.pop("WEATHER_RELAY_TOKEN", "").strip()
-    if args.live:
+    common = {"demo": args.demo, "units": UNITS[args.units], "city": args.city}
+    if not args.accuweather:
+        point = "" if args.latitude is None else f"{args.latitude:.2f},{args.longitude:.2f}"
+        return {**common, "coordinates": point}
+    if args.test:
+        key = ""
+    elif not args.relay_url:
         path = LOCAL / "accuweather.key"
         if not key and path.is_file():
             key = path.read_text(encoding="utf-8").strip()
@@ -88,22 +94,23 @@ def options(args):
             sys.exit("Use an independent relay token, separate from the AccuWeather key.")
     else:
         token = ""
-    return {"apiKey": key if args.live else "", "demo": args.demo, "units": UNITS[args.units],
-            "locationKey": args.location_key, "city": args.city,
+    return {**common, "apiKey": "" if args.relay_url else key, "locationKey": args.location_key,
             "relayUrl": args.relay_url, "relayToken": token}
 
 
 def compile_widget(args, sdk, settings):
     key = signing_key()
     mode = ""
-    if args.live:
-        mode = "private"
+    if args.test:
+        mode = "tests/accuweather" if args.accuweather else "tests"
     elif args.relay_url:
         mode = "relay"
+    elif args.accuweather:
+        mode = "private"
     elif args.demo:
         mode = "demo"
-    elif args.test:
-        mode = "tests"
+    elif args.latitude is not None:
+        mode = "fixed"
     destination = BUILD / mode / args.device
     destination.mkdir(parents=True, exist_ok=True)
     # monkeyc writes settings JSON, generated resources and debugging metadata
@@ -112,14 +119,17 @@ def compile_widget(args, sdk, settings):
         work = Path(tmp)
         overlay = work / "overrides"
         overlay.mkdir()
-        xml = ET.parse(ROOT / "resources/settings/properties.xml")
+        resources = "resources-accuweather" if args.accuweather else "resources-openmeteo"
+        xml = ET.parse(ROOT / resources / "settings/properties.xml")
         for prop in xml.getroot():
             value = settings[prop.attrib["id"]]
             prop.text = str(value).lower() if isinstance(value, bool) else str(value)
         xml.write(overlay / "properties.xml", encoding="utf-8", xml_declaration=True)
         jungle = work / "private.jungle"
         config = "base.resourcePath = $(base.resourcePath);overrides\n"
-        project = ROOT / "monkey.jungle"
+        projects = ["monkey.jungle"]
+        if args.accuweather:
+            projects.append("accuweather.jungle")
         if args.test:
             # Test cases intentionally save sample data. Keep their application
             # storage separate even when reusing a running simulator.
@@ -127,20 +137,22 @@ def compile_widget(args, sdk, settings):
             manifest = ET.parse(ROOT / "manifest.xml")
             manifest.find("{*}application").set("id", "e553bee0ace54cf4868dff0dab2afee4")
             manifest.write(work / "manifest.xml", encoding="utf-8")
-            project = work / "monkey.jungle"
-            shutil.copyfile(ROOT / project.name, project)
+            for name in projects:
+                shutil.copyfile(ROOT / name, work / name)
+            projects = [str((work / name).relative_to(ROOT)) for name in projects]
             for folder in [ROOT / "tests", *ROOT.glob("source*"), *ROOT.glob("resources*")]:
                 if folder.is_dir():
                     shutil.copytree(folder, work / folder.name)
         jungle.write_text(config)
+        projects.append(str(jungle.relative_to(ROOT)))
         program = work / "WEATHER.prg"
         command = [sdk / ("monkeyc" + SUFFIX), "-d", args.device, "-f",
-                   f"{project.relative_to(ROOT)};{jungle.relative_to(ROOT)}", "-o", program, "-y", key,
+                   ";".join(projects), "-o", program, "-y", key,
                    "-w", "-O", "3z", "-t" if args.test else "-r"]
         result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)
         output = result.stdout
-        for secret in (settings["apiKey"], settings["relayToken"]):
+        for secret in (settings.get("apiKey"), settings.get("relayToken")):
             if secret:
                 output = output.replace(secret, "[redacted]")
         print(output.rstrip())
@@ -153,7 +165,7 @@ def compile_widget(args, sdk, settings):
         program.chmod(0o600)
         final = program.replace(destination / "WEATHER.PRG")
     print(f"{args.device}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
-    if args.live:
+    if settings.get("apiKey"):
         print("This file includes your API key. Install it only on your own watch.")
     if args.relay_url:
         print("This file includes your relay token. Install it only on your own watch.")
@@ -211,24 +223,39 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("device", nargs="?", choices=DEVICES, default="fr935")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--live", action="store_true", help="include a private AccuWeather API key")
+    mode.add_argument("--live", action="store_true", help="use Open-Meteo with no key (default)")
     mode.add_argument("--relay-url", default="", help="use a personal HTTPS forecast relay")
     mode.add_argument("--demo", action="store_true", help="open directly in offline preview mode")
     mode.add_argument("--test", action="store_true", help="run the native simulator test suite")
+    parser.add_argument("--accuweather", action="store_true", help="opt in to the separate AccuWeather build")
     parser.add_argument("--simulate", action="store_true", help="open the build in the simulator")
     parser.add_argument("--units", choices=UNITS, default="auto")
+    parser.add_argument("--latitude", type=float, help="fixed Open-Meteo latitude in degrees")
+    parser.add_argument("--longitude", type=float, help="fixed Open-Meteo longitude in degrees")
     parser.add_argument("--location-key", default="", help="fixed AccuWeather location key instead of GPS")
     parser.add_argument("--city", default="", help="display label for the fixed location")
     args = parser.parse_args()
     if args.relay_url:
+        args.accuweather = True
         url = urlsplit(args.relay_url)
         if (url.scheme != "https" or not url.hostname or url.username is not None or
                 url.path not in ("", "/") or url.query or url.fragment or
                 not re.fullmatch(r"[A-Za-z0-9.-]+(:[0-9]+)?", url.netloc)):
             parser.error("--relay-url must be an HTTPS origin such as https://weather.example.org")
         args.relay_url = "https://" + url.netloc
-    if args.city and not args.location_key:
-        parser.error("--city requires --location-key")
+    if args.accuweather and (args.live or args.demo):
+        parser.error("--live and --demo are Open-Meteo builds")
+    if args.location_key and not args.accuweather:
+        parser.error("--location-key requires --accuweather or --relay-url")
+    if (args.latitude is None) != (args.longitude is None):
+        parser.error("use --latitude and --longitude together")
+    if args.latitude is not None:
+        if args.accuweather or args.test or args.demo:
+            parser.error("coordinates are only used for live Open-Meteo builds")
+        if not -90 <= args.latitude <= 90 or not -180 <= args.longitude <= 180:
+            parser.error("invalid latitude or longitude")
+    if args.city and not args.location_key and args.latitude is None:
+        parser.error("--city requires fixed coordinates or an AccuWeather location key")
     if len(args.city) > 40 or len(args.location_key) > 40:
         parser.error("Keep the location key and city label to 40 characters each.")
     if args.test and (args.simulate or args.location_key or args.units != "auto"):

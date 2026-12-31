@@ -1,6 +1,6 @@
 project.manifest = manifest.xml
-base.sourcePath = source;tests
-base.resourcePath = resources
+base.sourcePath = source;tests;source-openmeteo
+base.resourcePath = resources;resources-openmeteo
 base.excludeAnnotations = legacy;amoled;flat
 fr235.excludeAnnotations = modern;amoled;sky
 fr630.excludeAnnotations = modern;amoled;sky

@@ -1,0 +1,6 @@
+<properties>
+    <property id="coordinates" type="string"></property>
+    <property id="city" type="string"></property>
+    <property id="units" type="number">0</property>
+    <property id="demo" type="boolean">false</property>
+</properties>

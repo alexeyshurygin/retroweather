@@ -14,22 +14,19 @@ class WeatherGlance extends WatchUi.GlanceView {
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var text = "Open Weather";
-        var line = "Update forecast";
-        var city = Application.Properties.getValue("locationKey");
-        var saved = Application.Storage.getValue("forecast-v1");
+        var text = "Weather Now";
+        var line = "Open to update";
+        var city = Application.Properties.getValue(Source.FIXED);
+        var saved = Application.Storage.getValue(Source.CACHE);
         var units = Application.Properties.getValue("units");
         var metric = units == 1 || (units == 0 && System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC);
         var demo = Application.Properties.getValue("demo") == true;
-        var relay = Application.Properties.getValue("relayUrl");
-        var credential = relay instanceof Lang.String && relay.length() > 0 ? "relayToken" : "apiKey";
-        var key = Application.Properties.getValue(credential);
         var logo = false;
         if (demo) {
             text = metric ? "23°" : "73°";
-        } else if (!(key instanceof Lang.String) || key.length() == 0) {
+        } else if (!Source.configured()) {
             line = "Set API key";
-        } else if (saved instanceof Lang.Array && saved.size() == 5 &&
+        } else if (saved instanceof Lang.Array && (saved.size() == 5 || saved.size() == 8) &&
                    (city == null || city.equals("") || city.equals(saved[0]))) {
             var reading = saved[2];
             if (reading instanceof Lang.Array && reading.size() == 10 &&
@@ -55,8 +52,7 @@ class WeatherGlance extends WatchUi.GlanceView {
             dc.drawText(w/5, h/2, font, text, center);
             if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = "Weather"; }
             dc.drawText(w*2/3, h/3, Graphics.FONT_XTINY, line, center);
-            var provider = WatchUi.loadResource(Rez.Drawables.Provider) as Graphics.BitmapReference;
-            dc.drawBitmap(w*2/3-provider.getWidth()/2, h*2/3-provider.getHeight()/2, provider);
+            Source.draw(dc, w*2/3, h*2/3);
         } else {
             var titleFont = dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) > w-8 ?
                 Graphics.FONT_XTINY : Graphics.FONT_SMALL;

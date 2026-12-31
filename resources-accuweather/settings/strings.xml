@@ -1,0 +1,4 @@
+<strings>
+    <string id="ApiKeyLabel">AccuWeather API key</string>
+    <string id="LocationLabel">Location key (empty for GPS)</string>
+</strings>

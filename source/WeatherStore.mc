@@ -14,6 +14,9 @@ class WeatherStore {
     var demo = false;
     var metric = true;
     var clock24 = true;
+    var offset = null;
+    var airIndex = null;
+    var airTime = 0;
 
     function initialize() {
         metric = Settings.metric();
@@ -27,8 +30,21 @@ class WeatherStore {
             hours = [];
             days = [];
             stamps = [0, 0, 0];
-            var stored = Settings.load("forecast-v1");
-            if (stored instanceof Lang.Array && stored.size() == 5 && newKey.equals(stored[0])) {
+            offset = null;
+            airIndex = null;
+            airTime = 0;
+            var stored = Settings.load(Source.CACHE);
+            if (stored instanceof Lang.Array && (stored.size() == 5 || stored.size() == 8) && newKey.equals(stored[0])) {
+                if (stored.size() == 8) {
+                    if (stored[5] instanceof Lang.Number) {
+                        offset = Forecast.bounded(stored[5], -43200, 50400);
+                    }
+                    if (stored[6] instanceof Lang.Number && stored[7] instanceof Lang.Number &&
+                        stored[7] <= now+900 && stored[7] > now-7200) {
+                        airIndex = Forecast.bounded(stored[6], 0, 1000);
+                        airTime = stored[7];
+                    }
+                }
                 var times = stored[1];
                 if (times instanceof Lang.Array && times.size() == 3) {
                     for (var i = 0; i < 3; ++i) {
@@ -80,7 +96,7 @@ class WeatherStore {
 
     function persist() {
         if (!demo && key.length() > 0) {
-            Settings.save("forecast-v1", [key, stamps, current, days, hours]);
+            Settings.save(Source.CACHE, [key, stamps, current, days, hours, offset, airIndex, airTime]);
         }
     }
 
@@ -88,17 +104,27 @@ class WeatherStore {
         var ttl = [1200, 10800, 3600][section];
         var elapsed = now - stamps[section];
         if (stamps[section] == 0 || elapsed < 0 || elapsed >= ttl) { return true; }
+        if (section == 2 && offset != null && firstHour(now) > 0) { return true; }
         // Refresh daily highs on the first opening after midnight.
         return section == 1 && dayOf(stamps[section]) != dayOf(now);
     }
 
     function dayOf(epoch) {
+        // Open-Meteo's daily times are midnight in the forecast location.
+        // Unix day zero was Thursday. Garmin numbers Sunday as one.
+        if (offset != null) { return ((epoch+offset)/86400+4)%7+1; }
         return Gregorian.info(new Time.Moment(epoch), Time.FORMAT_SHORT).day_of_week;
+    }
+
+    function hourOf(epoch) {
+        if (offset != null) { return ((epoch+offset)/3600)%24; }
+        return Gregorian.info(new Time.Moment(epoch), Time.FORMAT_SHORT).hour;
     }
 
     function firstHour(now) {
         var i = 0;
-        while (i < hours.size() && hours[i][Forecast.EPOCH] + 3600 <= now) { ++i; }
+        var span = offset == null ? 3600 : 0;
+        while (i < hours.size() && hours[i][Forecast.EPOCH] + span <= now) { ++i; }
         return i;
     }
 
@@ -106,7 +132,7 @@ class WeatherStore {
         return demo ? stamps[0] : Time.now().value();
     }
 
-    // AccuWeather normally returns today followed by four future days.
+    // Forecasts normally include today followed by four future days.
     // Do not present yesterday's high as today's when viewing cached data.
     function today(now) {
         var weekday = dayOf(now);
@@ -120,6 +146,10 @@ class WeatherStore {
         demo = true;
         place = "Demo";
         key = "";
+        if (Source.METEO) {
+            airIndex = 38;
+            airTime = now;
+        }
         current = [now, 3, 23, 24, 16, 225, 63, 16, 3, "Partly sunny"];
         stamps = [now, now, now];
         hours = [];

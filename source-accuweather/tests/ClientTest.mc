@@ -22,7 +22,7 @@ class RecordingClient extends WeatherClient {
 
     function begin() {
         Settings.save("forecast-v1", []);
-        configure("test", "349727");
+        fixed = "349727"; refresh(false, false);
     }
 }
 

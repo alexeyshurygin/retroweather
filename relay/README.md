@@ -1,6 +1,8 @@
-# Optional detailed forecasts on a 64 KiB watch
+# Optional AccuWeather relay
 
-Use this only if you want to host your own service. The normal widget works with AccuWeather directly. This small Node.js relay keeps the provider key on your server and sends only the fields the watch displays. It lets a 935 show hourly winds, daily rain chances and a daily air quality category when AccuWeather supplies them.
+The [standard Open-Meteo widget](../README.md) gets detailed forecasts directly, including on a 64 KiB watch. It needs no relay or API key.
+
+This Node.js relay is for the optional AccuWeather build. It keeps the provider key on your server and sends only the fields the watch displays. It lets a 935 show hourly winds, daily rain chances and a daily air quality category when AccuWeather supplies them.
 
 | Synthetic detailed response | Input | Sent to the watch |
 | --- | ---: | ---: |

@@ -1,0 +1,5 @@
+# Optional provider. Include after monkey.jungle to replace Open-Meteo.
+base.sourcePath = source;tests;source-accuweather
+base.resourcePath = resources;resources-accuweather
+fr965.sourcePath = $(base.sourcePath);source-965
+fr965.resourcePath = $(base.resourcePath);resources-fr965;resources-accuweather-fr965

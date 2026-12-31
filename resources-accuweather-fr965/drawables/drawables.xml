@@ -1,0 +1,3 @@
+<drawables>
+    <bitmap id="Provider" filename="../../resources-accuweather/drawables/accuweather.svg" scaleX="154" scaleY="22" dithering="none" scope="glance"/>
+</drawables>

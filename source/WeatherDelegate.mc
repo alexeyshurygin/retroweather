@@ -45,14 +45,18 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         menu.setTitle(data.place.length() > 0 ? data.place : "Weather");
         if (!data.demo && !client.missingKey) {
             menu.addItem("Refresh", :refresh);
-            if (Settings.text("locationKey").length() == 0) {
+            if (client.fixed.length() == 0) {
                 menu.addItem("Update GPS", :gps);
             }
         }
-        if (client.missingKey) { menu.addItem("Preview", :demo); }
+        if (!data.demo) { menu.addItem("Preview", :demo); }
         if (data.demo && Settings.read("demo") != true) { menu.addItem("Exit preview", :exitDemo); }
         menu.addItem(data.metric ? "Use °F / mph" : "Use °C / km/h", :units);
-        menu.addItem("AccuWeather.com", :provider);
+        menu.addItem(Source.NAME, :provider);
+        if (Source.METEO) {
+            menu.addItem("CAMS ENSEMBLE", :cams);
+            menu.addItem("CC BY 4.0", :license);
+        }
         WatchUi.pushView(menu, new WeatherMenu(), WatchUi.SLIDE_UP);
         return true;
     }
@@ -68,6 +72,8 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
         if (item == :refresh || item == :gps) { client.refresh(true, item == :gps); }
         if (item == :demo || item == :exitDemo) { weatherApp().restart(item == :demo); }
         if (item == :provider) { openProvider(); }
+        if (item == :cams) { openWeatherLink("https://open-meteo.com/en/docs/air-quality-api"); }
+        if (item == :license) { openWeatherLink("https://creativecommons.org/licenses/by/4.0/"); }
         if (item == :units) {
             client.data.metric = !client.data.metric;
             PropertyStore.units(client.data.metric ? 1 : 2);
@@ -77,8 +83,12 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
 }
 
 function openProvider() {
+    openWeatherLink(Source.URL);
+}
+
+function openWeatherLink(url) {
     try {
-        Toybox.Communications.openWebPage("https://www.accuweather.com/", null, null);
+        Toybox.Communications.openWebPage(url, null, null);
     } catch (ex) {
         weatherApp().client.error = "Check phone";
         WatchUi.requestUpdate();

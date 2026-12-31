@@ -1,5 +1,4 @@
 <drawables>
     <bitmap id="LauncherIcon" filename="../../resources/drawables/launcher.svg" scaleX="65" scaleY="65" dithering="none"/>
-    <bitmap id="Provider" filename="../../resources/drawables/accuweather.svg" scaleX="154" scaleY="22" dithering="none" scope="glance"/>
     <bitmap id="Sunlight" filename="sunlight.jpg" packingFormat="jpg"/>
 </drawables>

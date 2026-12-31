@@ -38,7 +38,7 @@ module Fixtures {
 
 (:test)
 function testCurrentConditions(logger) {
-    var row = Forecast.current(Fixtures.sampleObservation()) as Lang.Array;
+    var row = AccuWeather.current(Fixtures.sampleObservation()) as Lang.Array;
     Test.assertEqual(23.5, row[Forecast.TEMP]);
     Test.assertEqual(25, row[Forecast.FEELS]);
     Test.assertEqual(70, row[Forecast.HUMIDITY]);
@@ -52,14 +52,14 @@ function testCurrentConditions(logger) {
 
 (:test)
 function testHourlyAndDaily(logger) {
-    var hours = Forecast.hours(Fixtures.sampleHours()) as Lang.Array<Lang.Array>;
+    var hours = AccuWeather.hours(Fixtures.sampleHours()) as Lang.Array<Lang.Array>;
     Test.assertEqual(2, hours.size());
     Test.assertEqual(20, Forecast.temperature(hours[0][Forecast.TEMP], true));
     Test.assertEqual(55, hours[0][Forecast.POP]);
     Test.assertEqual(16, Forecast.speed(hours[0][Forecast.SPEED], true));
     Test.assertEqual(0, hours[1][Forecast.POP]);
     Test.assert(hours[1][Forecast.SPEED] == null);
-    var days = Forecast.days(Fixtures.sampleDays()) as Lang.Array<Lang.Array>;
+    var days = AccuWeather.days(Fixtures.sampleDays()) as Lang.Array<Lang.Array>;
     Test.assertEqual(2, days.size());
     Test.assertEqual(27, days[0][Forecast.TEMP]);
     Test.assertEqual(15, days[0][Forecast.LOW]);
@@ -73,13 +73,13 @@ function testHourlyAndDaily(logger) {
 
 (:test)
 function testMalformedData(logger) {
-    Test.assert(Forecast.current([]) == null);
-    Test.assert(Forecast.current([{}]) == null);
-    Test.assert(Forecast.current([null]) == null);
-    Test.assert(Forecast.current({"status"=>401}) == null);
-    Test.assert(Forecast.hours([null, "bad", {}]) == null);
-    Test.assert(Forecast.days({"DailyForecasts"=>[{}, false]}) == null);
-    var clipped = Forecast.current([{"EpochTime"=>1750680000, "Temperature"=>{"Metric"=>{"Value"=>0}},
+    Test.assert(AccuWeather.current([]) == null);
+    Test.assert(AccuWeather.current([{}]) == null);
+    Test.assert(AccuWeather.current([null]) == null);
+    Test.assert(AccuWeather.current({"status"=>401}) == null);
+    Test.assert(AccuWeather.hours([null, "bad", {}]) == null);
+    Test.assert(AccuWeather.days({"DailyForecasts"=>[{}, false]}) == null);
+    var clipped = AccuWeather.current([{"EpochTime"=>1750680000, "Temperature"=>{"Metric"=>{"Value"=>0}},
                         "RelativeHumidity"=>112, "UVIndex"=>-1, "WeatherIcon"=>98}]) as Lang.Array;
     Test.assertEqual(0, clipped[Forecast.TEMP]);
     Test.assertEqual(0, clipped[Forecast.ICON]);
@@ -95,7 +95,7 @@ function testOrderingAndLimits(logger) {
     for (var i = 0; i < 15; ++i) {
         rows.add({"EpochDateTime"=>1750690800+i*3600, "Temperature"=>{"Value"=>2}});
     }
-    var result = Forecast.hours(rows) as Lang.Array<Lang.Array>;
+    var result = AccuWeather.hours(rows) as Lang.Array<Lang.Array>;
     Test.assertEqual(12, result.size());
     Test.assertEqual(1750690800, result[2][Forecast.EPOCH]);
     return true;
@@ -106,14 +106,14 @@ function testRefreshWindowsAndCache(logger) {
     var data = new WeatherStore();
     var now = Time.today().value()+43200;
     data.selectLocation("cache-test", "Home", now);
-    var reading = Forecast.current(Fixtures.sampleObservation()) as Lang.Array;
+    var reading = AccuWeather.current(Fixtures.sampleObservation()) as Lang.Array;
     reading[Forecast.EPOCH] = now;
     Test.assert(data.accept(0, reading, now));
     Test.assert(!data.accept(0, reading, now+86400));
     Test.assert(!data.accept(0, reading, now-3601));
     Test.assert(!data.accept(0, [null,3,23,1,2,3,4,5,6,7], now));
-    Test.assert(data.accept(1, Forecast.days(Fixtures.sampleDays()), now));
-    Test.assert(data.accept(2, Forecast.hours(Fixtures.sampleHours()), now));
+    Test.assert(data.accept(1, AccuWeather.days(Fixtures.sampleDays()), now));
+    Test.assert(data.accept(2, AccuWeather.hours(Fixtures.sampleHours()), now));
     Test.assert(!data.accept(1, [], now+10));
     Test.assert(!data.accept(2, [[1,2]], now+10));
     Test.assertEqual(2, data.days.size());
@@ -134,20 +134,5 @@ function testRefreshWindowsAndCache(logger) {
     Test.assert(restored.current == null && restored.hours.size() == 0 && restored.days.size() == 0);
     restored.selectLocation("cache-test", "Home", now+86400);
     Test.assert(restored.current == null && restored.hours.size() == 0);
-    return true;
-}
-
-(:test)
-function testPreviewAndCalendar(logger) {
-    var data = new WeatherStore();
-    var now = Time.now().value();
-    data.preview(now);
-    Test.assert(data.demo);
-    Test.assertEqual(12, data.hours.size());
-    Test.assertEqual(5, data.days.size());
-    Test.assertEqual(0, data.firstHour(now));
-    Test.assertEqual(0, data.today(now));
-    Test.assertEqual(1, data.today(Time.today().value()+129600));
-    Test.assertEqual(12, data.firstHour(now+86400));
     return true;
 }
