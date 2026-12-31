@@ -1,6 +1,6 @@
-# Weather Now privacy notice
+# RetroWeather privacy notice
 
-This notice covers the Open-Meteo edition of Weather Now for the Connect IQ Store.
+This notice covers the Open-Meteo edition of RetroWeather for the Connect IQ Store.
 
 ## Location and forecasts
 
@@ -18,4 +18,4 @@ To avoid new weather requests, enable **Preview with sample data** in the widget
 
 ## Questions and requests
 
-For help or privacy requests, use **Contact Developer** on the Weather Now listing in the Connect IQ Store. Please avoid including precise coordinates or sensitive information in support messages.
+For help or privacy requests, use **Contact Developer** on the RetroWeather listing in the Connect IQ Store. Please avoid including precise coordinates or sensitive information in support messages.

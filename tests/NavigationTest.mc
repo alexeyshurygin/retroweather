@@ -29,6 +29,7 @@ function testPressurePreference(logger) {
 
 (:test)
 function testWidgetNavigation(logger) {
+    Test.assertEqual("RetroWeather", Toybox.WatchUi.loadResource(Rez.Strings.AppName));
     var app = weatherApp();
     app.restart(true);
     var view = new WeatherView(true);

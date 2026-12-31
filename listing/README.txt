@@ -18,4 +18,4 @@ Hero Image (optional)
 Choose hero-1440x720.png.
 
 Before publishing
-The title and hero use RetroWeather. The existing watch builds still appear as Weather Now or Weather Now Beta. The screen images show the widget's built-in demo data, rendered from simulator drawing commands. Fonts and colors may differ slightly on a watch.
+Both the beta and public builds display RetroWeather on the watch. The screen images show the widget's built-in demo data, rendered from simulator drawing commands. Fonts and colors may differ slightly on a watch.

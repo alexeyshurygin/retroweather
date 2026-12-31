@@ -1,4 +1,4 @@
-# Weather Now
+# RetroWeather
 
 A personal Garmin Connect IQ widget with six pages based on the [Forerunner 965 weather screens](https://support.garmin.com/en-US/?faq=Mxs4eRXzRdAYJ0h7yyWaj9). The standard build uses [Open-Meteo’s free tier](https://open-meteo.com/en/pricing) for noncommercial use. It needs no account, trial, API key or server of your own. Live updates use a paired phone with Garmin Connect and internet access.
 
@@ -34,18 +34,18 @@ This creates `build/fr935/WEATHER.PRG` with live Open-Meteo weather and automati
 
 1. Connect the watch by USB using a data cable. On a Mac, an MTP watch may need an MTP file transfer app.
 2. [Copy the model-specific program](https://forums.garmin.com/developer/connect-iq/f/discussion/419051/sideloading-on-a-watch/2060657) to `GARMIN/APPS/WEATHER.PRG` on the watch. Eject it safely and disconnect. The direct-install builds share one application ID, so install only one of those at a time.
-3. Open **Weather Now** in the widget loop. On the 965, add the glance if needed, then open it to fetch the first forecast. Keep Garmin Connect online. Go outside for a GPS fix if prompted.
+3. Open **RetroWeather** in the widget loop. On the 965, add the glance if needed, then open it to fetch the first forecast. Keep Garmin Connect online. Go outside for a GPS fix if prompted.
 
 ## Private beta testing
 
 To install wirelessly on a 935 or 965, use [Garmin’s beta program](https://developer.garmin.com/connect-iq/core-topics/beta-apps/) and the Connect IQ Store phone app. Garmin’s direct installation of a local `.PRG` file uses USB.
 
-1. Run `python3 scripts/build.py --beta` to generate `build/beta/WeatherNowBeta.iq` for all supported watches. The command only creates a local file.
-2. On your Mac, sign in to [Garmin’s upload page](https://apps.garmin.com/en-US/developer/upload) with the account paired to your watches. **Select Beta App** when uploading `WeatherNowBeta.iq`. The checkbox makes the listing private. The filename alone does not.
-3. On your phone, sign in with that same account. Open **Weather Now Beta** from [your developer dashboard](https://apps.garmin.com/developer/dashboard) and follow its listing link into the Connect IQ Store app. A private beta is hidden from public search. If you cannot open the listing, see [Garmin’s developer forum instructions](https://forums.garmin.com/developer/connect-iq/f/discussion/427770/how-to-download-my-beta-test-app-to-my-device).
+1. Run `python3 scripts/build.py --beta` to generate `build/beta/RetroWeatherBeta.iq` for all supported watches. The command only creates a local file.
+2. On your Mac, sign in to [Garmin’s upload page](https://apps.garmin.com/en-US/developer/upload) with the account paired to your watches. **Select Beta App** when uploading `RetroWeatherBeta.iq`. The checkbox makes the listing private. The filename alone does not.
+3. On your phone, sign in with that same account. Open the **RetroWeather** beta from [your developer dashboard](https://apps.garmin.com/developer/dashboard) and follow its listing link into the Connect IQ Store app. A private beta is hidden from public search. If you cannot open the listing, see [Garmin’s developer forum instructions](https://forums.garmin.com/developer/connect-iq/f/discussion/427770/how-to-download-my-beta-test-app-to-my-device).
 4. Select the paired watch, tap **Install**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
 
-The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
+Both builds appear as **RetroWeather**. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
 
 ## Location and units
 
@@ -111,7 +111,7 @@ The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selecti
 
 ## Connect IQ Store
 
-Run `python3 scripts/build.py --store` to create a signed `build/store/WeatherNow.iq` for all compatible variants of the seven watch models. This command only exports a local file. See the [publishing checklist and sample listing](docs/PUBLISHING.md) and [privacy notice draft](docs/PRIVACY.md) before submitting it to Garmin.
+Run `python3 scripts/build.py --store` to create a signed `build/store/RetroWeather.iq` for all compatible variants of the seven watch models. This command only exports a local file. See the [publishing checklist and sample listing](docs/PUBLISHING.md) and [privacy notice draft](docs/PRIVACY.md) before submitting it to Garmin.
 
 ## Optional AccuWeather build
 

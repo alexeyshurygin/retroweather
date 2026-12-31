@@ -1,4 +1,4 @@
-# Publishing Weather Now
+# Publishing RetroWeather
 
 These instructions cover the public Open-Meteo edition. The build command runs locally and never uploads a file. For wireless testing on your own watches, follow the [private beta steps](../README.md#private-beta-testing). Keep the beta and public listings separate.
 
@@ -12,14 +12,14 @@ These instructions cover the public Open-Meteo edition. The build command runs l
 
 ## Export and submit
 
-1. Install the Connect IQ profiles for the seven models in `manifest.xml`. Run `python3 scripts/build.py --store` from the project root. The result is one signed `build/store/WeatherNow.iq` containing the supported hardware variants. The store build defaults to GPS, live Open-Meteo, mmHg for pressure and the watch’s units for other readings. It excludes private provider settings, relay tokens and fixed locations.
-2. Sign in with your Garmin account at [Submit an App](https://apps.garmin.com/en-US/developer/upload) and complete any developer profile and agreement prompts. Upload `WeatherNow.iq`. The separate `WEATHER.PRG` files are for direct installation on individual watches.
+1. Install the Connect IQ profiles for the seven models in `manifest.xml`. Run `python3 scripts/build.py --store` from the project root. The result is one signed `build/store/RetroWeather.iq` containing the supported hardware variants. The store build defaults to GPS, live Open-Meteo, mmHg for pressure and the watch’s units for other readings. It excludes private provider settings, relay tokens and fixed locations.
+2. Sign in with your Garmin account at [Submit an App](https://apps.garmin.com/en-US/developer/upload) and complete any developer profile and agreement prompts. Upload `RetroWeather.iq`. The separate `WEATHER.PRG` files are for direct installation on individual watches.
 3. After validation, complete the listing with the app name, version, description, support details, privacy notice link, screenshots and any other requested details. Use the free option for this noncommercial edition. Describe both permissions. **Positioning** supplies local coordinates. **Communications** requests forecasts through the phone and opens provider links.
 4. Submit for review. [Garmin’s submission guide](https://developer.garmin.com/connect-iq/submit-an-app/) explains how the developer can preview and download the app while it is pending. Public availability follows approval. For updates, export a fresh package and update the existing listing.
 
 ## RetroWeather listing files
 
-The store title and hero use **RetroWeather**. The signed packages still use **Weather Now** or **Weather Now Beta** on the watch. Check that the chosen store name, privacy notice and installed name make sense together before publishing.
+Both builds appear as **RetroWeather** on the watch. Use `build/beta/RetroWeatherBeta.iq` for updates to the private beta listing and `build/store/RetroWeather.iq` for the public listing. The two packages have separate application IDs.
 
 | Connect IQ field | File |
 | --- | --- |

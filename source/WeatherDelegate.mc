@@ -42,7 +42,7 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         var client = weatherApp().client;
         var data = client.data;
         var menu = new WatchUi.Menu();
-        menu.setTitle(data.place.length() > 0 ? data.place : "Weather");
+        menu.setTitle(data.place.length() > 0 ? data.place : Rez.Strings.AppName);
         if (!data.demo && !client.missingKey) {
             menu.addItem("Refresh", :refresh);
             if (client.fixed.length() == 0) {

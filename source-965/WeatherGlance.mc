@@ -14,7 +14,8 @@ class WeatherGlance extends WatchUi.GlanceView {
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var text = "Weather Now";
+        var appName = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
+        var text = appName;
         var line = "Open to update";
         var city = Application.Properties.getValue(Source.FIXED);
         var saved = Application.Storage.getValue(Source.CACHE);
@@ -39,7 +40,7 @@ class WeatherGlance extends WatchUi.GlanceView {
                 if (age >= 0 && age < 86400) {
                     text = Math.round(metric ? reading[2] : reading[2] * 1.8 + 32).toNumber().toString() + "°";
                     line = age >= 3600 ? (age/3600).toString() + "h ago" : reading[9];
-                    if (!(line instanceof Lang.String)) { line = "Weather"; }
+                    if (!(line instanceof Lang.String)) { line = appName; }
                     showReading = true;
                 }
             }
@@ -52,7 +53,7 @@ class WeatherGlance extends WatchUi.GlanceView {
             var font = Graphics.FONT_LARGE;
             if (dc.getTextWidthInPixels(text, font) > w*3/8) { font = Graphics.FONT_SMALL; }
             dc.drawText(w/5, h/2, font, text, center);
-            if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = "Weather"; }
+            if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = appName; }
             dc.drawText(w*2/3, attribution == null ? h/2 : h/3, Graphics.FONT_XTINY, line, center);
             if (attribution != null) {
                 var mark = WatchUi.loadResource(attribution);

@@ -166,7 +166,7 @@ class WeatherView extends WatchUi.View {
 
     private function message(dc, client as WeatherClient) {
         WeatherArt.icon(dc, _w/2, sy(92), sy(42), 3);
-        var title = "Weather";
+        var title = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
         var body = client.status;
         var action = "";
         if (client.missingKey) {

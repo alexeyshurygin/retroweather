@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Weather Now with free Open-Meteo data or run the Connect IQ tests."""
+"""Build RetroWeather with free Open-Meteo data or run the Connect IQ tests."""
 
 import argparse
 import getpass
@@ -117,7 +117,7 @@ def compile_widget(args, sdk, settings):
     elif args.latitude is not None:
         mode = "fixed"
     beta = args.package == "beta"
-    package_name = "WeatherNowBeta.iq" if beta else "WeatherNow.iq"
+    package_name = "RetroWeatherBeta.iq" if beta else "RetroWeather.iq"
     destination = BUILD / args.package if args.package else BUILD / mode / args.device
     destination.mkdir(parents=True, exist_ok=True)
     # monkeyc writes settings JSON, generated resources and debugging metadata
@@ -150,11 +150,6 @@ def compile_widget(args, sdk, settings):
             for folder in [ROOT / "tests", *ROOT.glob("source*"), *ROOT.glob("resources*")]:
                 if folder.is_dir():
                     shutil.copytree(folder, work / folder.name)
-            if beta:
-                strings_path = work / "resources/strings/strings.xml"
-                strings = ET.parse(strings_path)
-                strings.find("string[@id='AppName']").text = "Weather Now Beta"
-                strings.write(strings_path, encoding="utf-8", xml_declaration=True)
         jungle.write_text(config)
         projects.append(str(jungle.relative_to(ROOT)))
         # A store export signs all the hardware variants in the manifest.

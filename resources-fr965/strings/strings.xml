@@ -1,0 +1,4 @@
+<strings>
+    <!-- Only the 965 runs a glance, which cannot load foreground-only strings. -->
+    <string id="AppName" scope="glance">RetroWeather</string>
+</strings>
