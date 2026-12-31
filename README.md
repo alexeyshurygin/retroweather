@@ -10,7 +10,7 @@ These previews use sample data, simulator drawing commands and Garmin font measu
 
 ## Choose the watch
 
-Check the exact model in Garmin Express or on the watch. Garmin’s [Connect IQ device list](https://developer.garmin.com/connect-iq/compatible-devices/) has no Forerunner 635 target. Each model requires its own program.
+Check the exact model in Garmin Express or on the watch. Garmin’s [Connect IQ device list](https://developer.garmin.com/connect-iq/compatible-devices/) has no Forerunner 635 target. Each model requires its own program. The widget needs Connect IQ 1.4.0 or later, which excludes some regional variants of the 235 and 630.
 
 | Watch | Build target | Display |
 | --- | --- | --- |
@@ -94,6 +94,10 @@ node --test relay/server.test.mjs
 The simulator needs a graphical session. The native tests use isolated app storage and controlled replies. They cover time zones, location changes, unit conversion, WMO codes, incomplete data, cache expiry, failed requests and navigation. `--demo` produces `build/demo/<target>/WEATHER.PRG` with offline sample data. A plain `monkey.jungle` build uses Open-Meteo.
 
 The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selection and `PATH`. It uses a PKCS#8 DER key at `CIQ_DEVELOPER_KEY` or generates `.local/developer_key.der` with OpenSSL. Keep your signing key private and backed up. SDK 9.3.1 may report legacy property API warnings on the 235 and 630, an ignored glance annotation on older watches, and an implicit glance entry point on the 965.
+
+## Connect IQ Store
+
+Run `python3 scripts/build.py --store` to create a signed `build/store/WeatherNow.iq` for all compatible variants of the seven watch models. This command only exports a local file. See the [publishing checklist and sample listing](docs/PUBLISHING.md) and [privacy notice draft](docs/PRIVACY.md) before submitting it to Garmin.
 
 ## Optional AccuWeather build
 

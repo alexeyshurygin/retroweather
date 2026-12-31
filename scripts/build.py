@@ -111,7 +111,7 @@ def compile_widget(args, sdk, settings):
         mode = "demo"
     elif args.latitude is not None:
         mode = "fixed"
-    destination = BUILD / mode / args.device
+    destination = BUILD / "store" if args.store else BUILD / mode / args.device
     destination.mkdir(parents=True, exist_ok=True)
     # monkeyc writes settings JSON, generated resources and debugging metadata
     # alongside its output. Only the signed program should leave this directory.
@@ -145,8 +145,11 @@ def compile_widget(args, sdk, settings):
                     shutil.copytree(folder, work / folder.name)
         jungle.write_text(config)
         projects.append(str(jungle.relative_to(ROOT)))
-        program = work / "WEATHER.prg"
-        command = [sdk / ("monkeyc" + SUFFIX), "-d", args.device, "-f",
+        # A store export signs all the hardware variants in the manifest.
+        # The .iq contains their settings, so no per-watch JSON is emitted.
+        program = work / ("WeatherNow.iq" if args.store else "WEATHER.prg")
+        target = ["-e"] if args.store else ["-d", args.device]
+        command = [sdk / ("monkeyc" + SUFFIX), *target, "-f",
                    ";".join(projects), "-o", program, "-y", key,
                    "-w", "-O", "3z", "-t" if args.test else "-r"]
         result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE,
@@ -158,13 +161,15 @@ def compile_widget(args, sdk, settings):
         print(output.rstrip())
         if result.returncode or not program.is_file():
             sys.exit("Connect IQ build failed.")
-        actual = json.loads((work / "WEATHER-settings.json").read_text())["settings"]
-        visible = {k: v for k, v in settings.items() if k not in ("relayUrl", "relayToken")}
-        if {s["key"]: s["defaultValue"] for s in actual} != visible:
-            sys.exit("Compiler output did not match the selected widget settings.")
+        if not args.store:
+            actual = json.loads((work / "WEATHER-settings.json").read_text())["settings"]
+            visible = {k: v for k, v in settings.items() if k not in ("relayUrl", "relayToken")}
+            if {s["key"]: s["defaultValue"] for s in actual} != visible:
+                sys.exit("Compiler output did not match the selected widget settings.")
         program.chmod(0o600)
-        final = program.replace(destination / "WEATHER.PRG")
-    print(f"{args.device}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
+        final = program.replace(destination / ("WeatherNow.iq" if args.store else "WEATHER.PRG"))
+    name = "Connect IQ Store" if args.store else args.device
+    print(f"{name}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
     if settings.get("apiKey"):
         print("This file includes your API key. Install it only on your own watch.")
     if args.relay_url:
@@ -221,9 +226,10 @@ def run_simulator(sdk, program, args):
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("device", nargs="?", choices=DEVICES, default="fr935")
+    parser.add_argument("device", nargs="?", choices=DEVICES, help="watch target (default fr935)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true", help="use Open-Meteo with no key (default)")
+    mode.add_argument("--store", action="store_true", help="export the public Open-Meteo .iq for all models locally")
     mode.add_argument("--relay-url", default="", help="use a personal HTTPS forecast relay")
     mode.add_argument("--demo", action="store_true", help="open directly in offline preview mode")
     mode.add_argument("--test", action="store_true", help="run the native simulator test suite")
@@ -235,6 +241,11 @@ def main():
     parser.add_argument("--location-key", default="", help="fixed AccuWeather location key instead of GPS")
     parser.add_argument("--city", default="", help="display label for the fixed location")
     args = parser.parse_args()
+    if args.store and (args.device or args.simulate or args.accuweather or args.location_key or
+                       args.latitude is not None or args.longitude is not None or args.city or args.units != "auto"):
+        parser.error("--store exports all models with Open-Meteo, automatic location and watch units")
+    if not args.device and not args.store:
+        args.device = "fr935"
     if args.relay_url:
         args.accuweather = True
         url = urlsplit(args.relay_url)
