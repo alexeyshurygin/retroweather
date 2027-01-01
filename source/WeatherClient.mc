@@ -37,8 +37,8 @@ class WeatherClient {
         if (missingKey) { return; }
         // The initial frame uses only local data. GPS and HTTP can take
         // arbitrarily long, even when a recent forecast is available.
-        restore();
         pending = true;
+        restore();
         if (data.current == null) {
             status = data.key.length() > 0 ? "Updating" : "Finding GPS";
         }
@@ -71,7 +71,7 @@ class WeatherClient {
     private function restore() {
         var now = Time.now().value();
         if (fixed.length() > 0) {
-            data.selectLocation(fixed, Settings.text("city"), now);
+            data.loadLocation(fixed, Settings.text("city"), now, pending);
             return;
         }
 
@@ -80,7 +80,7 @@ class WeatherClient {
             saved[1] instanceof Lang.String && saved[2] instanceof Lang.String &&
             saved[3] instanceof Lang.Number && now >= saved[3] && now - saved[3] < 604800) {
             _coordinates = saved[0];
-            data.selectLocation(saved[1], saved[2], now);
+            data.loadLocation(saved[1], saved[2], now, pending);
         }
     }
 
@@ -89,6 +89,7 @@ class WeatherClient {
         var initial = pending;
         pending = false;
         cancelTimer();
+        data.completeForecast();
         if (!initial || forceUpdate || gps) { restore(); }
         busy = true;
         error = "";

@@ -65,8 +65,12 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         } else {
             menu.addItem(Source.NAME, :provider);
         }
-        WatchUi.pushView(menu, new WeatherMenu(), WatchUi.SLIDE_UP);
+        presentMenu(menu);
         return true;
+    }
+
+    function presentMenu(menu) {
+        WatchUi.pushView(menu, new WeatherMenu(), WatchUi.SLIDE_UP);
     }
 }
 

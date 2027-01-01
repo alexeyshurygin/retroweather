@@ -1,5 +1,5 @@
-// Only lab and benchmark builds include this file. No log files or
-// persistent writes. Lab reports the 965 glance separately from the app.
+// Lab, Bench and the private 935/965 beta only. No persistent writes,
+// extra timers or telemetry. Lab reports the 965 glance separately.
 using Toybox.Graphics as G;
 import Toybox.Lang;
 import Toybox.System;
@@ -13,7 +13,9 @@ module Timings {
     var reading;
     var press;
     var last;
+    var lastPaint;
     var worst = 0;
+    var worstPaint = 0;
     var count = 0;
     var merged = 0;
 
@@ -34,7 +36,9 @@ module Timings {
         if (reading == null && data.current != null) { reading = after - start; }
         if (press != null) {
             last = after - press;
+            lastPaint = after - before;
             if (last > worst) { worst = last; }
+            if (lastPaint > worstPaint) { worstPaint = lastPaint; }
             ++count;
             press = null;
         }
@@ -48,7 +52,9 @@ module Timings {
         if (reading != null) { menu.addItem("Weather " + reading, :time); }
         if (last != null) {
             menu.addItem("Last turn " + last, :time);
+            menu.addItem("Last draw " + lastPaint, :time);
             menu.addItem("Worst turn " + worst, :time);
+            menu.addItem("Worst draw " + worstPaint, :time);
             menu.addItem("Turns " + count, :time);
             if (merged > 0) { menu.addItem("Merged " + merged, :time); }
         }
@@ -97,7 +103,6 @@ class TimingGlance extends WeatherGlance {
     }
 }
 
-(:mip)
 class TimingView extends WeatherView {
     function initialize(details) { WeatherView.initialize(details); }
     function onUpdate(dc as G.Dc) as Void {
@@ -107,25 +112,13 @@ class TimingView extends WeatherView {
     }
 }
 
-(:amoled)
-class TimingView extends FastWeatherView {
-    function initialize(details) { FastWeatherView.initialize(details); }
-    function onUpdate(dc as G.Dc) as Void {
-        var before = System.getTimer();
-        FastWeatherView.onUpdate(dc);
-        Timings.drawn(before, System.getTimer());
-    }
-}
-
-class TimingDelegate extends WeatherDelegate {
+class MeasuredDelegate extends WeatherDelegate {
     private var _target as WeatherView;
 
     function initialize(view as WeatherView) {
         WeatherDelegate.initialize(view);
         _target = view;
     }
-
-    function createMenu() { return Timings.menu(); }
 
     function onNextPage() as Boolean {
         var t = System.getTimer();
@@ -148,4 +141,9 @@ class TimingDelegate extends WeatherDelegate {
         if (result && (!_target.interactive || group != _target.group)) { Timings.moved(t); }
         return result;
     }
+}
+
+class TimingDelegate extends MeasuredDelegate {
+    function initialize(view as WeatherView) { MeasuredDelegate.initialize(view); }
+    function createMenu() { return Timings.menu(); }
 }

@@ -45,7 +45,7 @@ To install wirelessly on a 935 or 965, use [Garmin’s beta program](https://dev
 3. On your phone, sign in to Garmin Connect and Connect IQ Store with the same account. Open the private listing link. If it opens the developer site on iPhone, [change the host to `apps.garmin.com`](https://forums.garmin.com/developer/connect-iq/f/connect-iq-web-store/427584/developer-dashboard-link/1996315?pifragment-1298=2), keep the same `/apps/…` path and tap the link in Notes or Mail.
 4. In Connect IQ Store, select the watch, tap **Install** or **Update**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
 
-Both builds appear as **RetroWeather**. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
+Both builds appear as **RetroWeather**. On the 935 and 965, hold MENU in the widget and look for **Beta 1.2 timings** at the bottom of the list to identify the private build. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
 
 ## Location and units
 
@@ -113,6 +113,8 @@ The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selecti
 
 ### Measuring startup and navigation
 
+**Private beta 1.2 on the 935 and 965** includes a local timing menu. Load a forecast, close the widget and reopen it. On the 935, press START to enter details. Visit a few pages, then hold MENU and select **Beta 1.2 timings**. The readings cover this session and are never sent anywhere. The public build and regular USB builds omit the timing code.
+
 For an offline benchmark on either profile, run the matching command.
 
 ```sh
@@ -126,7 +128,7 @@ Each run seeds a separate cache with an overcast reading, five days and twelve h
 
 The report shows time to the cached forecast, time spent drawing it, how many of the twelve turns took less than 10 ms, the slowest turn and the largest timer delay. The separate START action on the 935 is excluded from the twelve turns. The simulator also prints the individual timings.
 
-**RetroWeather Lab** measures a normal launch, live weather and your own button presses. Lab has its own app ID, settings and cache. The regular widget, its private beta and the public export exclude all timing code.
+**RetroWeather Lab** is optional. It has its own app ID, settings and cache. It measures the same foreground events and also shows the initial glance time on the 965.
 
 For wireless testing on both watches, run the following command.
 
@@ -153,11 +155,12 @@ On the 965, look at the Lab glance before opening it. The small number at the bo
 | First draw | Time in the first draw callback, including any scheduling of deferred work. |
 | Weather | From initialization to the first frame with a reading. On an empty cache this includes the wait for GPS and the phone. |
 | Last turn, Worst turn, Turns | Input handler to completed draw for the latest and slowest navigation, and the number of completed changes this session. |
-| Merged | Extra inputs received before a pending draw finished. Lab measures from the earliest of those inputs and counts the shared draw once. This row appears only if inputs overlapped. |
+| Last draw, Worst draw | Time spent inside the draw callback on the latest turn and the most expensive redraw. The worst draw and worst turn can be different events. |
+| Merged | Extra inputs received before a pending draw finished. The timer measures from the earliest of those inputs and counts the shared draw once. This row appears only if inputs overlapped. |
 
 The [Connect IQ timer](https://developer.garmin.com/connect-iq/api-docs/Toybox/System.html#getTimer-instance_function) has millisecond resolution. A zero means both samples fell in the same tick. The readings exclude firmware launch time before the app runs, input queuing and display presentation after the callback. For end-to-end timing, record the button and display together with a high-speed camera. Compare cached and empty starts separately.
 
-The 965 uses pre-rendered skies, weather symbols and bitmap subsets of [Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) under the [SIL Open Font License](resources-fr965/fonts/OFL.txt). It prepares adjacent pages while the forecast is visible. The 935 draws pages on demand and keeps only one strip of the sunny background in memory at a time. See the [simulator comparison](docs/PERFORMANCE.md) for timings and limitations.
+Both watches draw every page directly to the visible display. The 965 uses pre-rendered skies, weather symbols and bitmap subsets of [Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) under the [SIL Open Font License](resources-fr965/fonts/OFL.txt). The 935 keeps only one strip of the sunny background in memory at a time. See the [simulator comparison](docs/PERFORMANCE.md) for timings and limitations.
 
 ## Connect IQ Store
 

@@ -173,6 +173,8 @@ def compile_widget(args, sdk, settings):
                     for product in list(products):
                         if product.get("id") not in TIMING_DEVICES:
                             products.remove(product)
+            elif beta:
+                application.set("entry", "BetaApp")
             manifest.write(work / "manifest.xml", encoding="utf-8")
             for name in projects:
                 shutil.copyfile(ROOT / name, work / name)
@@ -190,6 +192,17 @@ def compile_widget(args, sdk, settings):
                     name = "RetroWeather Bench" if args.benchmark else "RetroWeather Lab"
                     strings.find("./string[@id='AppName']").text = name
                     strings.write(path, encoding="utf-8")
+            elif beta:
+                # The ordinary beta keeps its ID, settings, cache and glance.
+                # Add a timing menu only on the two watches under test.
+                for group, sources in (("measured", ("Timing.mc", "Beta.mc")),
+                                       ("basic", ("BasicBeta.mc",))):
+                    (work / group).mkdir()
+                    for filename in sources:
+                        shutil.copyfile(ROOT / "scripts/timing" / filename, work / group / filename)
+                for device in DEVICES:
+                    group = "measured" if device in TIMING_DEVICES else "basic"
+                    config += f"{device}.sourcePath = $({device}.sourcePath);{group}\n"
         jungle.write_text(config)
         projects.append(str(jungle.relative_to(ROOT)))
         # A store export signs all the hardware variants in the manifest.

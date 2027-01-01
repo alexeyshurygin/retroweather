@@ -3,6 +3,30 @@ import Toybox.Test;
 import Toybox.WatchUi;
 
 (:test)
+function testNumberWidths(logger) {
+    var canvas = new WatchUi.Layer(null);
+    var dc = canvas.getDc();
+    var fonts = [Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM,
+                 Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_LARGE];
+    var sizes = [152,128,103,61,71];
+    for (var i = 0; i < fonts.size(); ++i) {
+        var face = WeatherFonts.face(fonts[i],"23",true);
+        Test.assertEqual(sizes[i],dc.getFontHeight(face));
+        for (var n = 0; n < 10; ++n) {
+            var text = n.toString();
+            var width = dc.getTextWidthInPixels(text,face);
+            Test.assertEqual(dc.getTextWidthInPixels(text,fonts[i]),width);
+            if (i == 0) {
+                Test.assert(2*width+37 > 166 && 2*width+37+38 > 210);
+            } else if (i == 1) {
+                Test.assert(2*width+31 <= 166 && 3*width+31 > 210);
+            }
+        }
+    }
+    return true;
+}
+
+(:test)
 function testGlanceText(logger) {
     var canvas = new WatchUi.Layer(null);
     var dc = canvas.getDc();

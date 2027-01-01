@@ -40,6 +40,7 @@ class WeatherView extends WatchUi.View {
 
     function moreHours() as Boolean {
         var data = weatherApp().client.data;
+        data.completeForecast();
         var count = data.hours.size() - data.firstHour(data.displayTime());
         if (count <= 4) { return false; }
         group = ((group+1)*4 < count) ? group+1 : 0;
@@ -105,17 +106,25 @@ class WeatherView extends WatchUi.View {
             font = G.FONT_NUMBER_MILD;
         }
         var text = n.abs().toString();
+        // On the 965, two wide digits plus the degree mark exceed the
+        // 166px field. Three medium digits also exceed the 210px field.
+        // Avoid decoding a larger font just to reject it on the first draw.
+        if (_w == 454 && font == G.FONT_NUMBER_HOT && degree && text.length() > 1) {
+            font = text.length() == 2 ? G.FONT_NUMBER_MEDIUM : G.FONT_NUMBER_MILD;
+        }
+        var face;
         var h;
         var r;
         var sign;
         var width;
         var suffix;
         do {
-            h = dc.getFontHeight(font);
+            face = textFace(font, text, true);
+            h = dc.getFontHeight(face);
             r = h / 13 + 1;
             sign = n < 0 ? h/4 : 0;
             suffix = degree ? 3*r+1 : 0;
-            width = dc.getTextWidthInPixels(text, font);
+            width = dc.getTextWidthInPixels(text, face);
             if (width + sign + suffix <= limit || font == G.FONT_XTINY) { break; }
             if (font == G.FONT_NUMBER_HOT) { font = G.FONT_NUMBER_MEDIUM; }
             else if (font == G.FONT_NUMBER_MEDIUM) { font = G.FONT_NUMBER_MILD; }
@@ -125,7 +134,7 @@ class WeatherView extends WatchUi.View {
         var left = x - (width+sign+suffix)/2;
         var cy = sy(y);
         WeatherArt.ink(dc, WHITE);
-        dc.drawText(left+sign, cy, textFace(font, text, true), text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left+sign, cy, face, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
         if (n < 0 || degree) {
             dc.setPenWidth(h/30+1);
             if (n < 0) { dc.drawLine(left, cy, left+sign-2, cy); }
@@ -136,11 +145,13 @@ class WeatherView extends WatchUi.View {
 
     (:amoled)
     private function degreeMark(dc, x, y, r, h) {
-        // Daily draws eight identical circles with the 61-pixel number font.
-        if (h == 61) {
-            dc.drawBitmap(x-8, y-8, WatchUi.loadResource(Rez.Drawables.Degree));
-        } else {
-            dc.drawCircle(x, y, r);
+        // Use the same radius and stroke width as the native circle.
+        switch (h) {
+            case 61: dc.drawBitmap(x-8, y-8, WatchUi.loadResource(Rez.Drawables.Degree)); break;
+            case 103: dc.drawBitmap(x-12, y-12, WatchUi.loadResource(Rez.Drawables.Degree8)); break;
+            case 128: dc.drawBitmap(x-15, y-15, WatchUi.loadResource(Rez.Drawables.Degree10)); break;
+            case 152: dc.drawBitmap(x-18, y-18, WatchUi.loadResource(Rez.Drawables.Degree12)); break;
+            default: dc.drawCircle(x, y, r);
         }
     }
 
@@ -164,6 +175,7 @@ class WeatherView extends WatchUi.View {
         _h = dc.getHeight();
         var client = weatherApp().client;
         var data = client.data;
+        if (page != WeatherPage.NOW) { data.completeForecast(); }
         _time = data.displayTime();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         _sourceVisible = false;

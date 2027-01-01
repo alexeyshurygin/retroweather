@@ -20,6 +20,7 @@ class WeatherStore {
     var offset = null;
     var airIndex = null;
     var airTime = 0;
+    private var _remaining as Lang.Array?;
 
     function initialize() {
         var device = Toybox.System.getDeviceSettings();
@@ -32,8 +33,13 @@ class WeatherStore {
     }
 
     function selectLocation(newKey, name, now) {
+        loadLocation(newKey, name, now, false);
+    }
+
+    function loadLocation(newKey, name, now, overview) {
         if (!key.equals(newKey)) {
             key = newKey;
+            _remaining = null;
             current = null;
             hours = [];
             days = [];
@@ -58,7 +64,15 @@ class WeatherStore {
                     for (var i = 0; i < 3; ++i) {
                         var t = times[i];
                         if (t instanceof Lang.Number && t <= now && t > now-86400) {
-                            if (accept(i, stored[i+2], t) && i == 0 && now-current[0] >= 86400) {
+                            var rows = stored[i+2];
+                            if (overview && i != 0 && current != null && offset != null &&
+                                firstRow(i, rows, now)) {
+                                // The saved current hour and day cover everything Now
+                                // needs. No second storage read or new cache format.
+                                if (_remaining == null) { _remaining = new [2]; }
+                                _remaining[i-1] = rows;
+                                stamps[i] = t;
+                            } else if (accept(i, rows, t) && i == 0 && now-current[0] >= 86400) {
                                 current = null;
                                 stamps[0] = 0;
                             }
@@ -68,6 +82,37 @@ class WeatherStore {
             }
         }
         place = name;
+    }
+
+    // When the day or hour has rolled over, use full validation immediately
+    // so Now can search for the correct high, low and precipitation chance.
+    private function firstRow(section, rows, now) {
+        if (!(rows instanceof Lang.Array) || rows.size() < 2 ||
+            rows.size() > (section == 1 ? 5 : 12) || !valid(rows[0],section)) { return false; }
+        var row = rows[0] as Lang.Array;
+        if (section == 1) {
+            if (dayOf(row[0]) != dayOf(now)) { return false; }
+            days = [row];
+        } else {
+            if (row[0] <= now) { return false; }
+            hours = [row];
+        }
+        return true;
+    }
+
+    // Only validated rows are exposed, including on a fast button press
+    // before the post-draw refresh runs. Discard a malformed section alone.
+    function completeForecast() {
+        if (_remaining == null) { return; }
+        for (var i = 1; i <= 2; ++i) {
+            var rows = _remaining[i-1];
+            if (rows != null && !accept(i, rows, stamps[i])) {
+                if (i == 1) { days = []; }
+                else { hours = []; }
+                stamps[i] = 0;
+            }
+        }
+        _remaining = null;
     }
 
     // Cache entries can survive upgrades. Validate their shape before use.
@@ -113,6 +158,7 @@ class WeatherStore {
 
     function persist() {
         if (!demo && key.length() > 0) {
+            completeForecast();
             Settings.save(Source.CACHE, [key, stamps, current, days, hours, offset, airIndex, airTime]);
         }
     }

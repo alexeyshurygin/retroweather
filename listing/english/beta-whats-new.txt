@@ -1,0 +1,5 @@
+Forerunner 965 now draws every page directly to the display to address black screens when scrolling in live and preview modes.
+
+Saved forecasts can show current conditions before processing the remaining hours and days.
+
+On Forerunner 935 and 965, open the widget and hold MENU. Choose Beta 1.2 timings to check startup, drawing and page turns. These timings stay on your watch.

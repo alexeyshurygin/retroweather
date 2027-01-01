@@ -19,18 +19,11 @@ class WeatherApp extends Application.AppBase {
         if (replacing) { changed(); }
     }
 
-    // Page turns only change the viewport. Data and settings changes also
-    // invalidate any already prepared forecast pages.
+    // Page turns only change the viewport. Track forecast changes separately.
     function changed() {
         ++revision;
         WatchUi.requestUpdate();
     }
-
-    (:amoled)
-    function makeView(details) { return new FastWeatherView(details); }
-
-    (:mip)
-    function makeView(details) { return new WeatherView(details); }
 
     function getInitialView() {
         restart(false);
@@ -40,7 +33,9 @@ class WeatherApp extends Application.AppBase {
     }
 
     function screen(details) {
-        var view = makeView(details);
+        // Always draw into the visible display. Offscreen layers can leave
+        // a blank frame or exhaust the 965's graphics pool on page turns.
+        var view = new WeatherView(details);
         return [view, new WeatherDelegate(view)];
     }
 

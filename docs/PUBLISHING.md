@@ -19,7 +19,7 @@ These instructions cover the public Open-Meteo edition. The build command runs l
 
 ## RetroWeather listing files
 
-Both builds appear as **RetroWeather** on the watch. Use `build/beta/RetroWeatherBeta.iq` for updates to the private beta listing and `build/store/RetroWeather.iq` for the public listing. The two packages have separate application IDs.
+Both builds appear as **RetroWeather** on the watch. Use `build/beta/RetroWeatherBeta.iq` for updates to the private beta listing and `build/store/RetroWeather.iq` for the public listing. The two packages have separate application IDs. Only the 935 and 965 private builds include **MENU → Beta 1.2 timings**. The [beta release notes](../listing/english/beta-whats-new.txt) describe that menu.
 
 | Connect IQ field | File |
 | --- | --- |

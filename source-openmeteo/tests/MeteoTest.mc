@@ -41,6 +41,21 @@ module MeteoFixture {
     function air(now, index) {
         return {"current"=>{"time"=>now, "us_aqi"=>index}};
     }
+
+    // Use the same instant for parsing, persisting and restoring at an
+    // hour boundary. A real response can arrive in the following hour.
+    function saveForecast(now) {
+        var key = "40.71,-74.01";
+        var sample = weather(now) as Lang.Dictionary;
+        var data = new WeatherStore();
+        data.key = key;
+        data.offset = sample["utc_offset_seconds"];
+        Test.assert(data.accept(0,OpenMeteo.current(sample["current"]),now));
+        Test.assert(data.accept(1,OpenMeteo.series(sample["daily"],true,now),now));
+        Test.assert(data.accept(2,OpenMeteo.series(sample["hourly"],false,now),now));
+        data.persist();
+        return key;
+    }
 }
 
 (:test)
@@ -292,14 +307,74 @@ function testFirstPaintUsesSavedForecast(logger) {
     Test.assertEqual(0, client.count);
     Test.assertEqual(-5.4, client.data.current[Forecast.TEMP]);
     Test.assertEqual(65, client.data.airIndex);
-    Test.assertEqual(12, client.data.hours.size());
-    Test.assertEqual(5, client.data.days.size());
+    Test.assertEqual(old.data.hours[0][Forecast.POP], client.data.hours[0][Forecast.POP]);
+    Test.assertEqual(old.data.days[0][Forecast.TEMP], client.data.days[0][Forecast.TEMP]);
+    Test.assertEqual(old.data.days[0][Forecast.LOW], client.data.days[0][Forecast.LOW]);
     var revision = weatherApp().revision;
     client.resume();
     client.resume();
+    Test.assertEqual(12, client.data.hours.size());
+    Test.assertEqual(5, client.data.days.size());
     Test.assert(!client.busy && !client.pending && client.count == 0);
     Test.assertEqual(revision, weatherApp().revision);
     PropertyStore.setSetting(Source.FIXED, "");
+    return true;
+}
+
+(:test)
+function testFirstFrameAndFastTurn(logger) {
+    var now = Time.now().value();
+    var key = MeteoFixture.saveForecast(now);
+    var data = new WeatherStore();
+    data.loadLocation(key, "Home", now, true);
+    Test.assertEqual(1, data.hours.size());
+    Test.assertEqual(1, data.days.size());
+    Test.assertEqual(-5.4, data.current[Forecast.TEMP]);
+    Test.assertEqual(-3, data.days[0][Forecast.TEMP]);
+    Test.assertEqual(0, data.hours[0][Forecast.POP]);
+    // START on Hourly may arrive before the first deferred GPS check.
+    var app = weatherApp();
+    var previous = app.client;
+    app.client = new MeteoClient();
+    app.client.data = data;
+    var view = new WeatherView(true);
+    Test.assert(view.turn(1));
+    Test.assert(view.moreHours());
+    Test.assertEqual(1, view.group);
+    Test.assertEqual(12, data.hours.size());
+    Test.assertEqual(5, data.days.size());
+    Test.assertEqual(70, data.hours[11][Forecast.POP]);
+    app.client = previous;
+    return true;
+}
+
+(:test)
+function testDeferredRowsRemainIsolated(logger) {
+    var now = 1728043200;
+    var key = MeteoFixture.saveForecast(now);
+    var data = new WeatherStore();
+    data.loadLocation(key, "", now+3601, true);
+    Test.assertEqual(1, data.firstHour(now+3601));
+    Test.assertEqual(10, data.hours[1][Forecast.POP]);
+    data.persist();
+    var cache = Settings.load(Source.CACHE) as Lang.Array;
+    var days = cache[3] as Lang.Array;
+    Test.assertEqual(5, days.size());
+    days[3] = ["bad"];
+    Settings.save(Source.CACHE,cache);
+    data = new WeatherStore();
+    data.loadLocation(key, "", now+1, true);
+    data.completeForecast();
+    data.completeForecast();
+    Test.assertEqual(0, data.days.size());
+    Test.assertEqual(0, data.stamps[1]);
+    Test.assertEqual(12, data.hours.size());
+    Test.assert(data.current != null);
+    data = new WeatherStore();
+    data.loadLocation(key, "", now+1, true);
+    data.selectLocation("47.61,-122.33", "Away", now+1);
+    data.completeForecast();
+    Test.assert(data.current == null && data.hours.size() == 0 && data.days.size() == 0);
     return true;
 }
 
