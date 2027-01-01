@@ -15,6 +15,14 @@ module Timings {
     var last;
     var worst = 0;
     var count = 0;
+    var merged = 0;
+
+    // The watch can combine several requests into one draw. Time the
+    // earliest input that is still waiting for a frame.
+    function moved(at) {
+        if (press == null) { press = at; }
+        else { ++merged; }
+    }
 
     function drawn(before, after) {
         var data = weatherApp().client.data;
@@ -42,6 +50,7 @@ module Timings {
             menu.addItem("Last turn " + last, :time);
             menu.addItem("Worst turn " + worst, :time);
             menu.addItem("Turns " + count, :time);
+            if (merged > 0) { menu.addItem("Merged " + merged, :time); }
         }
         return menu;
     }
@@ -121,14 +130,14 @@ class TimingDelegate extends WeatherDelegate {
     function onNextPage() as Boolean {
         var t = System.getTimer();
         if (!WeatherDelegate.onNextPage()) { return false; }
-        Timings.press = t;
+        Timings.moved(t);
         return true;
     }
 
     function onPreviousPage() as Boolean {
         var t = System.getTimer();
         if (!WeatherDelegate.onPreviousPage()) { return false; }
-        Timings.press = t;
+        Timings.moved(t);
         return true;
     }
 
@@ -136,7 +145,7 @@ class TimingDelegate extends WeatherDelegate {
         var t = System.getTimer();
         var group = _target.group;
         var result = WeatherDelegate.onSelect();
-        if (result && (!_target.interactive || group != _target.group)) { Timings.press = t; }
+        if (result && (!_target.interactive || group != _target.group)) { Timings.moved(t); }
         return result;
     }
 }

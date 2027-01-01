@@ -23,6 +23,7 @@ BUILD = ROOT / "build"
 UNITS = {"auto": 0, "metric": 1, "imperial": 2}
 PRESSURE_UNITS = {"mmhg": 0, "hpa": 1, "inhg": 2}
 DEVICES = [p.attrib["id"] for p in ET.parse(ROOT / "manifest.xml").iterfind(".//{*}product")]
+TIMING_DEVICES = ("fr935", "fr965")
 SUFFIX = ".bat" if os.name == "nt" else ""
 # Keep the private beta updatable without changing the public app's identity.
 BETA_APP_ID = "c2a11e8347e8407e905fc3b886a500bc"
@@ -126,8 +127,12 @@ def compile_widget(args, sdk, settings):
     if args.timing:
         mode = Path("timing") / mode
     beta = args.package == "beta"
-    package_name = "RetroWeatherBeta.iq" if beta else "RetroWeather.iq"
-    destination = BUILD / args.package if args.package else BUILD / mode / args.device
+    if beta and args.timing:
+        package_name = "RetroWeatherLab.iq"
+        destination = BUILD / "timing" / "beta"
+    else:
+        package_name = "RetroWeatherBeta.iq" if beta else "RetroWeather.iq"
+        destination = BUILD / args.package if args.package else BUILD / mode / args.device
     destination.mkdir(parents=True, exist_ok=True)
     # monkeyc writes settings JSON, generated resources and debugging metadata
     # alongside its output. Only the signed program should leave this directory.
@@ -161,6 +166,13 @@ def compile_widget(args, sdk, settings):
             elif args.timing:
                 application.set("id", TIMING_APP_ID)
                 application.set("entry", "TimingApp")
+                if beta:
+                    # Export the same standalone Lab as the USB build. Only
+                    # the two watches tested with the timing view belong here.
+                    products = application.find("{*}products")
+                    for product in list(products):
+                        if product.get("id") not in TIMING_DEVICES:
+                            products.remove(product)
             manifest.write(work / "manifest.xml", encoding="utf-8")
             for name in projects:
                 shutil.copyfile(ROOT / name, work / name)
@@ -208,7 +220,9 @@ def compile_widget(args, sdk, settings):
         final = program.replace(destination / (package_name if args.package else filename))
     name = "Connect IQ " + args.package.title() if args.package else args.device
     print(f"{name}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
-    if beta:
+    if beta and args.timing:
+        print("Use a separate 'Beta App' listing for RetroWeather Lab (935 and 965).")
+    elif beta:
         print("Select 'Beta App' on Garmin's upload page to keep this listing private.")
     if settings.get("apiKey"):
         print("This file includes your API key. Install it only on your own watch.")
@@ -310,7 +324,7 @@ def main():
     parser.add_argument("--accuweather", action="store_true", help="opt in to the separate AccuWeather build")
     parser.add_argument("--simulate", action="store_true", help="open the build in the simulator")
     parser.add_argument("--timing", action="store_true",
-                        help="build RetroWeather Lab with an on-watch timing menu (935 and 965)")
+                        help="build RetroWeather Lab for a 935 or 965, or add --beta to package both")
     parser.add_argument("--units", choices=UNITS, default="auto")
     parser.add_argument("--pressure-unit", type=str.lower, choices=PRESSURE_UNITS, default="mmhg",
                         help="initial pressure unit, independent of --units (default mmHg)")
@@ -322,12 +336,13 @@ def main():
     if args.package and (args.device or args.simulate or args.accuweather or args.location_key or
                          args.latitude is not None or args.longitude is not None or args.city or
                          args.units != "auto" or args.pressure_unit != "mmhg"):
-        parser.error(f"--{args.package} exports all models with Open-Meteo, automatic location, watch units and mmHg")
+        parser.error(f"--{args.package} exports a multi-device package with Open-Meteo, automatic location, watch units and mmHg")
     if not args.device and not args.package:
         args.device = "fr935"
-    if args.timing and (args.device not in ("fr935", "fr965") or args.test or args.package or args.benchmark):
-        parser.error("--timing requires a Forerunner 935 or 965 single-device build")
-    if args.benchmark and (args.device not in ("fr935", "fr965") or args.accuweather or
+    if args.timing and args.package != "beta" and (
+            args.device not in TIMING_DEVICES or args.test or args.package or args.benchmark):
+        parser.error("--timing requires fr935, fr965 or a separate --beta export")
+    if args.benchmark and (args.device not in TIMING_DEVICES or args.accuweather or
                            args.location_key or args.latitude is not None or args.city or args.simulate):
         parser.error("--benchmark runs an offline simulator fixture on fr935 or fr965")
     if args.relay_url:

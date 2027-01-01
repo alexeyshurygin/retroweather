@@ -126,14 +126,24 @@ Each run seeds a separate cache with an overcast reading, five days and twelve h
 
 The report shows time to the cached forecast, time spent drawing it, how many of the twelve turns took less than 10 ms, the slowest turn and the largest timer delay. The separate START action on the 935 is excluded from the twelve turns. The simulator also prints the individual timings.
 
-To measure normal app initialization, live weather and your own button presses on a physical watch, build the timing version for your model.
+**RetroWeather Lab** measures a normal launch, live weather and your own button presses. Lab has its own app ID, settings and cache. The regular widget, its private beta and the public export exclude all timing code.
+
+For wireless testing on both watches, run the following command.
+
+```sh
+python3 scripts/build.py --beta --timing
+```
+
+Upload `build/timing/beta/RetroWeatherLab.iq` as a **separate Beta App** named **RetroWeather Lab**. Follow the [private beta instructions](#private-beta-testing) for each watch. This optional package includes both the 935 and 965. Leave the existing RetroWeather listings unchanged.
+
+For a USB install, use the command for your watch and copy `build/timing/<target>/WXTIME.PRG` to `GARMIN/APPS`.
 
 ```sh
 python3 scripts/build.py fr935 --timing
 python3 scripts/build.py fr965 --timing
 ```
 
-Copy `build/timing/<target>/WXTIME.PRG` to `GARMIN/APPS` on the matching watch. **RetroWeather Lab** has a separate app ID, settings and cache. Let it load real weather once, close it, then reopen it. On the 935 press START to enter the detail pages. Scroll in both directions, try the other hourly groups and hold MENU to see the timings in milliseconds. The ordinary widget and store packages exclude the timing code.
+Let Lab load real weather once, close it, then reopen it. On the 935 press START to enter the detail pages. Scroll in both directions, try the other hourly groups and hold MENU to see the timings in milliseconds.
 
 On the 965, look at the Lab glance before opening it. The small number at the bottom measures the time from initialization to drawing the first glance, before drawing the timing label itself. Check that the glance shows weather when comparing saved launches. The full widget has a separate clock.
 
@@ -143,6 +153,7 @@ On the 965, look at the Lab glance before opening it. The small number at the bo
 | First draw | Time in the first draw callback, including any scheduling of deferred work. |
 | Weather | From initialization to the first frame with a reading. On an empty cache this includes the wait for GPS and the phone. |
 | Last turn, Worst turn, Turns | Input handler to completed draw for the latest and slowest navigation, and the number of completed changes this session. |
+| Merged | Extra inputs received before a pending draw finished. Lab measures from the earliest of those inputs and counts the shared draw once. This row appears only if inputs overlapped. |
 
 The [Connect IQ timer](https://developer.garmin.com/connect-iq/api-docs/Toybox/System.html#getTimer-instance_function) has millisecond resolution. A zero means both samples fell in the same tick. The readings exclude firmware launch time before the app runs, input queuing and display presentation after the callback. For end-to-end timing, record the button and display together with a high-speed camera. Compare cached and empty starts separately.
 
