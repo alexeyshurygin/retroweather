@@ -41,9 +41,9 @@ This creates `build/fr935/WEATHER.PRG` with live Open-Meteo weather and automati
 To install wirelessly on a 935 or 965, use [Garmin’s beta program](https://developer.garmin.com/connect-iq/core-topics/beta-apps/) and the Connect IQ Store phone app. Garmin’s direct installation of a local `.PRG` file uses USB.
 
 1. Run `python3 scripts/build.py --beta` to generate `build/beta/RetroWeatherBeta.iq` for all supported watches. The command only creates a local file.
-2. On your Mac, sign in to [Garmin’s upload page](https://apps.garmin.com/en-US/developer/upload) with the account paired to your watches. **Select Beta App** when uploading `RetroWeatherBeta.iq`. The checkbox makes the listing private. The filename alone does not.
-3. On your phone, sign in with that same account. Open the **RetroWeather** beta from [your developer dashboard](https://apps.garmin.com/developer/dashboard) and follow its listing link into the Connect IQ Store app. A private beta is hidden from public search. If you cannot open the listing, see [Garmin’s developer forum instructions](https://forums.garmin.com/developer/connect-iq/f/discussion/427770/how-to-download-my-beta-test-app-to-my-device).
-4. Select the paired watch, tap **Install**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
+2. Sign in to the [Connect IQ Developer Dashboard](https://apps-developer.garmin.com/en-US/developer/dashboard) with the Garmin account paired to your watches. Open the **RetroWeather** listing marked **BETA** and choose **Upload New Version**. For a first upload, use [Upload an App](https://apps-developer.garmin.com/en-US/developer/upload) and check **Beta App**. Attach `RetroWeatherBeta.iq` and enter the new version.
+3. On your phone, sign in to Garmin Connect and Connect IQ Store with the same account. Open the private listing link. If it opens the developer site on iPhone, [change the host to `apps.garmin.com`](https://forums.garmin.com/developer/connect-iq/f/connect-iq-web-store/427584/developer-dashboard-link/1996315?pifragment-1298=2), keep the same `/apps/…` path and tap the link in Notes or Mail.
+4. In Connect IQ Store, select the watch, tap **Install** or **Update**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
 
 Both builds appear as **RetroWeather**. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
 
