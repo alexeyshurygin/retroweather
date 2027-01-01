@@ -16,6 +16,11 @@ class WeatherGlance extends WatchUi.GlanceView {
         return units == 1 || (units == 0 && System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC);
     }
 
+    // The glance process has its own memory. Load only the faces it uses.
+    private function captionFont(text) {
+        return WeatherFonts.hasGlyphs(text) ? WatchUi.loadResource(Rez.Fonts.TextTiny) : Graphics.FONT_XTINY;
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
@@ -52,24 +57,29 @@ class WeatherGlance extends WatchUi.GlanceView {
         if (demo) {
             dc.drawText(w/2, h/2, Graphics.FONT_MEDIUM, "Demo  " + text, center);
         } else if (showReading) {
-            var font = Graphics.FONT_LARGE;
-            if (dc.getTextWidthInPixels(text, font) > w*3/8) { font = Graphics.FONT_SMALL; }
-            dc.drawText(w/5, h/2, font, text, center);
-            if (!(line instanceof Lang.String) || dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) {
-                line = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
+            var font = WatchUi.loadResource(Rez.Fonts.TextLarge);
+            if (dc.getTextWidthInPixels(text, font) > w*3/8) {
+                font = WatchUi.loadResource(Rez.Fonts.TextSmall);
             }
-            dc.drawText(w*2/3, attribution == null ? h/2 : h/3, Graphics.FONT_XTINY, line, center);
+            dc.drawText(w/5, h/2, font, text, center);
+            if (!(line instanceof Lang.String)) { line = WatchUi.loadResource(Rez.Strings.AppName); }
+            var caption = captionFont(line);
+            if (dc.getTextWidthInPixels(line, caption) > w*3/5) {
+                line = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
+                caption = captionFont(line);
+            }
+            dc.drawText(w*2/3, attribution == null ? h/2 : h/3, caption, line, center);
             if (attribution != null) {
                 var mark = WatchUi.loadResource(attribution);
                 dc.drawBitmap(w*2/3-mark.getWidth()/2, h*2/3-mark.getHeight()/2, mark);
             }
         } else {
             text = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
-            var titleFont = dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) > w-8 ?
-                Graphics.FONT_XTINY : Graphics.FONT_SMALL;
+            var titleFont = WatchUi.loadResource(Rez.Fonts.TextSmall);
+            if (dc.getTextWidthInPixels(text, titleFont) > w-8) { titleFont = captionFont(text); }
             dc.drawText(w/2, h/3, titleFont, text, center);
             dc.setColor(0x00aaff, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w/2, h*2/3, Graphics.FONT_XTINY, line, center);
+            dc.drawText(w/2, h*2/3, captionFont(line), line, center);
         }
     }
 }

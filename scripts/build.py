@@ -156,8 +156,8 @@ def compile_widget(args, sdk, settings):
             if args.benchmark:
                 application.set("id", BENCHMARK_APP_ID)
                 application.set("entry", "BenchmarkApp")
-                # The simulator would otherwise stop at the glance.
-                config += "fr965.excludeAnnotations = $(fr965.excludeAnnotations);glance\n"
+                # Skip the glance entry point, keeping shared font helpers.
+                config += "fr965.excludeAnnotations = $(fr965.excludeAnnotations);glanceEntry\n"
             elif args.timing:
                 application.set("id", TIMING_APP_ID)
                 application.set("entry", "TimingApp")

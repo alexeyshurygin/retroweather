@@ -59,31 +59,33 @@ class WeatherView extends WatchUi.View {
     private function sy(n) { return n * _h / 454; }
 
     (:amoled)
-    private function paintText(dc, x, y, font, text, align) {
-        dc.drawText(x, y, WeatherFonts.face(font, text, align != CENTER), text, align);
+    private function textFace(font, text, digits) {
+        if (!digits && page == WeatherPage.NOW) { return WeatherFonts.overview(font, text); }
+        return WeatherFonts.face(font, text, digits);
     }
 
     (:mip)
-    private function paintText(dc, x, y, font, text, align) {
-        dc.drawText(x, y, font, text, align);
+    private function textFace(font, text, digits) {
+        return font;
     }
 
     // Width limits matter most for negative temperatures and three-digit F.
     private function label(dc, x, y, font, text, color, limit) {
         if (text == null) { text = "--"; }
-        var width = dc.getTextWidthInPixels(text, font);
+        var face = textFace(font, text, false);
+        var width = dc.getTextWidthInPixels(text, face);
         if (width > limit && font != G.FONT_XTINY) {
-            font = G.FONT_XTINY;
-            width = dc.getTextWidthInPixels(text, font);
+            face = textFace(G.FONT_XTINY, text, false);
+            width = dc.getTextWidthInPixels(text, face);
         }
         if (width > limit) {
-            while (text.length() > 1 && dc.getTextWidthInPixels(text + "..", font) > limit) {
+            while (text.length() > 1 && dc.getTextWidthInPixels(text + "..", face) > limit) {
                 text = text.substring(0, text.length() - 1);
             }
             text += "..";
         }
         WeatherArt.ink(dc, color);
-        paintText(dc, x, sy(y), font, text, CENTER);
+        dc.drawText(x, sy(y), face, text, CENTER);
     }
 
     private function centered(dc, y, font, text, color, maxWidth) {
@@ -123,7 +125,7 @@ class WeatherView extends WatchUi.View {
         var left = x - (width+sign+suffix)/2;
         var cy = sy(y);
         WeatherArt.ink(dc, WHITE);
-        paintText(dc, left+sign, cy, font, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left+sign, cy, textFace(font, text, true), text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
         if (n < 0 || degree) {
             dc.setPenWidth(h/30+1);
             if (n < 0) { dc.drawLine(left, cy, left+sign-2, cy); }
@@ -321,7 +323,7 @@ class WeatherView extends WatchUi.View {
                     if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > width) { wind = speed; }
                 }
                 WeatherArt.ink(dc, WHITE);
-                paintText(dc, x, sy(280), G.FONT_XTINY, wind, CENTER);
+                dc.drawText(x, sy(280), textFace(G.FONT_XTINY, wind, false), wind, CENTER);
             }
             // Compact AccuWeather responses omit wind and daily probabilities.
             // Show the night icon and a rain-chance bar in the available space.

@@ -44,7 +44,7 @@ class WeatherApp extends Application.AppBase {
         return [view, new WeatherDelegate(view)];
     }
 
-    (:amoled, :glance)
+    (:amoled, :glance, :glanceEntry)
     function getGlanceView() {
         return [new WeatherGlance()];
     }

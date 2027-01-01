@@ -135,6 +135,8 @@ python3 scripts/build.py fr965 --timing
 
 Copy `build/timing/<target>/WXTIME.PRG` to `GARMIN/APPS` on the matching watch. **RetroWeather Lab** has a separate app ID, settings and cache. Let it load real weather once, close it, then reopen it. On the 935 press START to enter the detail pages. Scroll in both directions, try the other hourly groups and hold MENU to see the timings in milliseconds. The ordinary widget and store packages exclude the timing code.
 
+On the 965, look at the Lab glance before opening it. The small number at the bottom measures the time from initialization to drawing the first glance, before drawing the timing label itself. Check that the glance shows weather when comparing saved launches. The full widget has a separate clock.
+
 | Reading | What it measures |
 | --- | --- |
 | Saved, Empty or Demo open | From app initialization to the end of the first draw callback. Empty means no weather was available on that frame. |

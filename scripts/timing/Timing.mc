@@ -1,5 +1,5 @@
 // Only lab and benchmark builds include this file. No log files or
-// persistent writes. Results are available in the watch's widget menu.
+// persistent writes. Lab reports the 965 glance separately from the app.
 using Toybox.Graphics as G;
 import Toybox.Lang;
 import Toybox.System;
@@ -62,8 +62,30 @@ class TimingApp extends WeatherApp {
         return [view, new TimingDelegate(view)];
     }
 
-    (:amoled, :glance)
-    function getGlanceView() { return [new WeatherGlance()]; }
+    (:amoled, :glance, :glanceEntry)
+    function getGlanceView() { return [new TimingGlance(_started)]; }
+}
+
+// The glance and foreground widget run independently. Keep the first
+// callback's time visible across redraws, without writing to app storage.
+(:amoled, :glance, :glanceEntry)
+class TimingGlance extends WeatherGlance {
+    private var _start;
+    private var _label;
+
+    function initialize(start) {
+        WeatherGlance.initialize();
+        _start = start;
+    }
+
+    function onUpdate(dc as G.Dc) as Void {
+        WeatherGlance.onUpdate(dc);
+        if (_label == null) { _label = (System.getTimer()-_start).toString() + " ms"; }
+        dc.setColor(0xaaaaaa, G.COLOR_TRANSPARENT);
+        var font = WatchUi.loadResource(Rez.Fonts.TextTiny);
+        dc.drawText(dc.getWidth()/2, dc.getHeight()-dc.getFontHeight(font), font, _label,
+            G.TEXT_JUSTIFY_CENTER);
+    }
 }
 
 (:mip)
