@@ -1,0 +1,9 @@
+<fonts>
+    <font id="TextTiny" filename="Tiny.fnt" antialias="true"/>
+    <font id="TextSmall" filename="Small.fnt" antialias="true"/>
+    <font id="TextMedium" filename="Medium.fnt" antialias="true"/>
+    <font id="TextLarge" filename="Large.fnt" antialias="true"/>
+    <font id="TextMild" filename="Mild.fnt" antialias="true"/>
+    <font id="TextNum" filename="Num.fnt" antialias="true"/>
+    <font id="TextHot" filename="Hot.fnt" antialias="true"/>
+</fonts>

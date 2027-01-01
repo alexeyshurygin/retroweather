@@ -15,15 +15,20 @@ class WeatherStore {
     var metric = true;
     var pressureUnit = Forecast.MMHG;
     var clock24 = true;
+    var touch = false;
+    var interactive = false;
     var offset = null;
     var airIndex = null;
     var airTime = 0;
 
     function initialize() {
-        metric = Settings.metric();
+        var device = Toybox.System.getDeviceSettings();
+        metric = Settings.metric(device);
         var unit = Settings.read("pressureUnit");
         if (unit == Forecast.HPA || unit == Forecast.INHG) { pressureUnit = unit; }
-        clock24 = Toybox.System.getDeviceSettings().is24Hour;
+        clock24 = device.is24Hour;
+        touch = device.isTouchScreen;
+        interactive = device.screenWidth >= 400;
     }
 
     function selectLocation(newKey, name, now) {
@@ -73,11 +78,14 @@ class WeatherStore {
             !(row[0] instanceof Lang.Number) || !(row[1] instanceof Lang.Number) ||
             Forecast.number(row[2]) == null) { return false; }
         var text = section == 0 ? Forecast.PHRASE : (section == 1 ? Forecast.AIR : -1);
-        for (var j = 3; j < row.size(); ++j) {
-            if (row[j] == null) { continue; }
+        var size = row.size();
+        for (var j = 3; j < size; ++j) {
+            var field = row[j];
+            if (field == null) { continue; }
             if (j == text) {
-                if (!(row[j] instanceof Lang.String)) { return false; }
-            } else if (Forecast.number(row[j]) == null) { return false; }
+                if (!(field instanceof Lang.String)) { return false; }
+            } else if (!(field instanceof Lang.Number) && !(field instanceof Lang.Float) &&
+                       !(field instanceof Lang.Double) && !(field instanceof Lang.Long)) { return false; }
         }
         return section != 1 || (row[Forecast.LOW] != null && row[Forecast.NIGHT] != null);
     }
@@ -111,10 +119,10 @@ class WeatherStore {
 
     function needs(section, now) {
         if (section == 0 && current != null && current.size() < Forecast.CURRENT_SIZE) { return true; }
-        var ttl = [1200, 10800, 3600][section];
+        var ttl = section == 0 ? 1200 : (section == 1 ? 10800 : 3600);
         var elapsed = now - stamps[section];
         if (stamps[section] == 0 || elapsed < 0 || elapsed >= ttl) { return true; }
-        if (section == 2 && offset != null && firstHour(now) > 0) { return true; }
+        if (section == 2 && offset != null && hours.size() > 0 && hours[0][Forecast.EPOCH] <= now) { return true; }
         // Refresh daily highs on the first opening after midnight.
         return section == 1 && dayOf(stamps[section]) != dayOf(now);
     }

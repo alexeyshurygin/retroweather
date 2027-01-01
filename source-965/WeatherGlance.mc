@@ -11,22 +11,25 @@ import Toybox.WatchUi;
 class WeatherGlance extends WatchUi.GlanceView {
     function initialize() { GlanceView.initialize(); }
 
+    private function metric() {
+        var units = Application.Properties.getValue("units");
+        return units == 1 || (units == 0 && System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC);
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
         var h = dc.getHeight();
-        var appName = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
-        var text = appName;
+        var text = null;
         var line = "Open to update";
-        var city = Application.Properties.getValue(Source.FIXED);
-        var saved = Application.Storage.getValue(Source.CACHE);
-        var units = Application.Properties.getValue("units");
-        var metric = units == 1 || (units == 0 && System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC);
         var demo = Application.Properties.getValue("demo") == true;
         // The glance process cannot call the foreground widget's drawing code.
         var attribution = demo ? null : Source.glanceAttribution();
+        var live = !demo && (Source.METEO || attribution != null);
+        var saved = live ? Application.Storage.getValue(Source.CACHE) : null;
+        var city = saved != null ? Application.Properties.getValue(Source.FIXED) : null;
         var showReading = false;
         if (demo) {
-            text = metric ? "23°" : "73°";
+            text = metric() ? "23°" : "73°";
         } else if (!Source.METEO && attribution == null) {
             line = "Set API key";
         } else if (saved instanceof Lang.Array && (saved.size() == 5 || saved.size() == 8) &&
@@ -38,9 +41,8 @@ class WeatherGlance extends WatchUi.GlanceView {
                 reading[2] instanceof Lang.Long)) {
                 var age = Time.now().value() - reading[0];
                 if (age >= 0 && age < 86400) {
-                    text = Math.round(metric ? reading[2] : reading[2] * 1.8 + 32).toNumber().toString() + "°";
+                    text = Math.round(metric() ? reading[2] : reading[2] * 1.8 + 32).toNumber().toString() + "°";
                     line = age >= 3600 ? (age/3600).toString() + "h ago" : reading[9];
-                    if (!(line instanceof Lang.String)) { line = appName; }
                     showReading = true;
                 }
             }
@@ -53,13 +55,16 @@ class WeatherGlance extends WatchUi.GlanceView {
             var font = Graphics.FONT_LARGE;
             if (dc.getTextWidthInPixels(text, font) > w*3/8) { font = Graphics.FONT_SMALL; }
             dc.drawText(w/5, h/2, font, text, center);
-            if (dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) { line = appName; }
+            if (!(line instanceof Lang.String) || dc.getTextWidthInPixels(line, Graphics.FONT_XTINY) > w*3/5) {
+                line = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
+            }
             dc.drawText(w*2/3, attribution == null ? h/2 : h/3, Graphics.FONT_XTINY, line, center);
             if (attribution != null) {
                 var mark = WatchUi.loadResource(attribution);
                 dc.drawBitmap(w*2/3-mark.getWidth()/2, h*2/3-mark.getHeight()/2, mark);
             }
         } else {
+            text = WatchUi.loadResource(Rez.Strings.AppName) as Lang.String;
             var titleFont = dc.getTextWidthInPixels(text, Graphics.FONT_SMALL) > w-8 ?
                 Graphics.FONT_XTINY : Graphics.FONT_SMALL;
             dc.drawText(w/2, h/3, titleFont, text, center);

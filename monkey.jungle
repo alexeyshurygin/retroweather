@@ -5,5 +5,5 @@ base.excludeAnnotations = legacy;amoled;flat
 fr235.excludeAnnotations = modern;amoled;sky
 fr630.excludeAnnotations = modern;amoled;sky
 fr735xt.excludeAnnotations = legacy;amoled;sky
-fr965.excludeAnnotations = legacy;sky;flat
+fr965.excludeAnnotations = legacy;sky;flat;mip
 fr965.sourcePath = $(base.sourcePath);source-965

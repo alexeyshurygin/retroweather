@@ -3,7 +3,6 @@ import Toybox.Lang;
 import Toybox.Position;
 import Toybox.Time;
 import Toybox.Timer;
-import Toybox.WatchUi;
 
 // A session owns GPS and a single outstanding HTTP request. Each build
 // includes only one WeatherService, so unused providers cost no watch RAM.
@@ -17,10 +16,11 @@ class WeatherClient {
     var locating = false;
     var fixed = "";
     var force = false;
+    var pending = false;
 
     private var _coordinates = "";
     private var _stopped = false;
-    private var _gpsTimer = null;
+    private var _timer = null;
 
     function initialize() {
         data = new WeatherStore();
@@ -34,24 +34,44 @@ class WeatherClient {
         }
         fixed = Settings.text(Source.FIXED);
         missingKey = !service.configure();
-        if (!missingKey) { refresh(false, false); }
+        if (missingKey) { return; }
+        // The initial frame uses only local data. GPS and HTTP can take
+        // arbitrarily long, even when a recent forecast is available.
+        restore();
+        pending = true;
+        if (data.current == null) {
+            status = data.key.length() > 0 ? "Updating" : "Finding GPS";
+        }
+    }
+
+    function afterPaint() {
+        if (!pending || _timer != null) { return; }
+        try {
+            _timer = new Timer.Timer();
+            _timer.start(method(:resume), 50, false);
+        } catch (ex) {
+            // If no timer is available, still allow a first refresh.
+            resume();
+        }
+    }
+
+    function resume() as Void {
+        if (!pending) { return; }
+        _timer = null;
+        refresh(false, false);
     }
 
     function stop() {
         _stopped = true;
+        pending = false;
         busy = false;
         endGps();
     }
 
-    function refresh(forceUpdate, gps) {
-        if (busy || _stopped || missingKey || data.demo) { return; }
-        busy = true;
-        error = "";
-        force = forceUpdate;
+    private function restore() {
         var now = Time.now().value();
         if (fixed.length() > 0) {
             data.selectLocation(fixed, Settings.text("city"), now);
-            service.begin(self);
             return;
         }
 
@@ -62,6 +82,19 @@ class WeatherClient {
             _coordinates = saved[0];
             data.selectLocation(saved[1], saved[2], now);
         }
+    }
+
+    function refresh(forceUpdate, gps) {
+        if (busy || _stopped || missingKey || data.demo) { return; }
+        var initial = pending;
+        pending = false;
+        cancelTimer();
+        if (!initial || forceUpdate || gps) { restore(); }
+        busy = true;
+        error = "";
+        status = "";
+        force = forceUpdate;
+        if (fixed.length() > 0) { startForecast(false); return; }
         if (!gps) {
             var last = null;
             try { last = Position.getInfo(); } catch (ex) {}
@@ -69,26 +102,30 @@ class WeatherClient {
                 locate(last.position);
                 return;
             }
-            if (data.key.length() > 0) { service.begin(self); return; }
+            if (data.key.length() > 0) { startForecast(false); return; }
         }
 
         status = "Finding GPS";
         locating = true;
         try {
-            _gpsTimer = new Timer.Timer();
-            _gpsTimer.start(method(:gpsTimeout), 45000, false);
+            _timer = new Timer.Timer();
+            _timer.start(method(:gpsTimeout), 45000, false);
             Position.enableLocationEvents(Position.LOCATION_ONE_SHOT, method(:onPosition));
         } catch (ex) {
             gpsTimeout();
         }
-        WatchUi.requestUpdate();
+        weatherApp().changed();
+    }
+
+    private function cancelTimer() {
+        if (_timer != null) {
+            _timer.stop();
+            _timer = null;
+        }
     }
 
     private function endGps() {
-        if (_gpsTimer != null) {
-            _gpsTimer.stop();
-            _gpsTimer = null;
-        }
+        cancelTimer();
         if (locating) {
             locating = false;
             try {
@@ -116,7 +153,7 @@ class WeatherClient {
         var deg = position.toDegrees();
         var q = deg[0].format("%.2f") + "," + deg[1].format("%.2f");
         if (_coordinates.equals(q) && data.key.length() > 0) {
-            service.begin(self);
+            startForecast(false);
             return;
         }
         _coordinates = q;
@@ -127,6 +164,18 @@ class WeatherClient {
         var now = Time.now().value();
         data.selectLocation(key, city, now);
         Settings.save(Source.LOCATION, [_coordinates, key, city, now]);
+        startForecast(true);
+    }
+
+    // Returning to an unchanged forecast requires no second draw.
+    private function startForecast(changed) {
+        var now = Time.now().value();
+        if (!force && !data.needs(0, now) && !data.needs(1, now) && !data.needs(2, now)) {
+            busy = false;
+            status = "";
+            if (changed) { weatherApp().changed(); }
+            return;
+        }
         service.begin(self);
     }
 
@@ -141,7 +190,7 @@ class WeatherClient {
             :responseType => Http.HTTP_RESPONSE_CONTENT_TYPE_JSON,
             :headers => headers
         };
-        WatchUi.requestUpdate();
+        weatherApp().changed();
         try {
             Http.makeWebRequest(url, params, options, method(:onReceive));
         } catch (ex) {
@@ -173,6 +222,6 @@ class WeatherClient {
         busy = false;
         status = "";
         error = message;
-        WatchUi.requestUpdate();
+        weatherApp().changed();
     }
 }

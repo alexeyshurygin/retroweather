@@ -21,6 +21,22 @@ module WeatherArt {
             (icon >= 39 && icon <= 42);
     }
 
+    // The gradient and precipitation are static. One blit replaces
+    // 101 overlapping, antialiased disks on each visit to Now.
+    (:amoled)
+    function sky(dc, icon) {
+        var drawable;
+        if (night(icon)) {
+            drawable = rainy(icon) ? Rez.Drawables.NightRain : Rez.Drawables.Night;
+        } else if ((icon >= 1 && icon <= 6) || icon == 30) {
+            drawable = Rez.Drawables.Sunlight;
+        } else {
+            drawable = rainy(icon) ? Rez.Drawables.Rain : Rez.Drawables.Overcast;
+        }
+        dc.drawBitmap(0, 0, WatchUi.loadResource(drawable));
+    }
+
+    (:mip)
     function sky(dc, icon) {
         var w = dc.getWidth();
         var h = dc.getHeight();
@@ -36,27 +52,6 @@ module WeatherArt {
                 if (wet) { dc.drawLine(px, py, px-w/60, py+h/36); }
                 else { dc.fillCircle(px, py, 1+j%2); }
             }
-        }
-    }
-
-    (:amoled)
-    function backdrop(dc, w, h, dark, sun) {
-        if (sun) {
-            dc.drawBitmap(0, 0, WatchUi.loadResource(Rez.Drawables.Sunlight));
-            return;
-        }
-        // A soft off-centre glow on AMOLED for overcast and night skies.
-        var x = w * 17 / 100;
-        var y = h * 22 / 100;
-        for (var i = 0; i <= 100; ++i) {
-            var color;
-            if (dark) {
-                color = ((i/4)<<16) + ((i/4)<<8) + 10 + i*2/3;
-            } else {
-                color = ((i*3/5)<<16) + ((i*4/5)<<8) + 15 + i;
-            }
-            ink(dc, color);
-            dc.fillCircle(x, y, (101-i)*w/100);
         }
     }
 
@@ -119,7 +114,17 @@ module WeatherArt {
         dc.fillRectangle(x-r*6/10, y, r*12/10+1, a+1);
     }
 
+    (:amoled)
     function icon(dc, x, y, r, code) {
+        WeatherIcons.draw(dc, x, y, r, code);
+    }
+
+    (:mip)
+    function icon(dc, x, y, r, code) {
+        vectorIcon(dc, x, y, r, code);
+    }
+
+    function vectorIcon(dc, x, y, r, code) {
         if (code == 0) {
             ink(dc, GRAY);
             dc.drawLine(x-r/2, y, x+r/2, y);
@@ -180,6 +185,12 @@ module WeatherArt {
         dc.setPenWidth(1);
     }
 
+    (:amoled)
+    function droplet(dc, x, y, r) {
+        dc.drawBitmap(x-21, y-21, WatchUi.loadResource(Rez.Drawables.Droplet));
+    }
+
+    (:mip)
     function droplet(dc, x, y, r) {
         ink(dc, WHITE);
         dc.setPenWidth(1+r/9);

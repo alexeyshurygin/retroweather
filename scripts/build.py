@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -26,6 +27,8 @@ SUFFIX = ".bat" if os.name == "nt" else ""
 # Keep the private beta updatable without changing the public app's identity.
 BETA_APP_ID = "c2a11e8347e8407e905fc3b886a500bc"
 TEST_APP_ID = "e553bee0ace54cf4868dff0dab2afee4"
+TIMING_APP_ID = "0f9316df463f454383bf5292395475ae"
+BENCHMARK_APP_ID = "c965ad533fdd4197a1a792f130623af4"
 
 
 def sdk_bin():
@@ -77,6 +80,8 @@ def options(args):
               "pressureUnit": PRESSURE_UNITS[args.pressure_unit]}
     if not args.accuweather:
         point = "" if args.latitude is None else f"{args.latitude:.2f},{args.longitude:.2f}"
+        if args.benchmark:
+            point = "benchmark"
         return {**common, "coordinates": point}
     if args.test:
         key = ""
@@ -108,6 +113,8 @@ def compile_widget(args, sdk, settings):
     mode = ""
     if args.test:
         mode = "tests/accuweather" if args.accuweather else "tests"
+    elif args.benchmark:
+        mode = "benchmark"
     elif args.relay_url:
         mode = "relay"
     elif args.accuweather:
@@ -116,6 +123,8 @@ def compile_widget(args, sdk, settings):
         mode = "demo"
     elif args.latitude is not None:
         mode = "fixed"
+    if args.timing:
+        mode = Path("timing") / mode
     beta = args.package == "beta"
     package_name = "RetroWeatherBeta.iq" if beta else "RetroWeather.iq"
     destination = BUILD / args.package if args.package else BUILD / mode / args.device
@@ -137,12 +146,21 @@ def compile_widget(args, sdk, settings):
         projects = ["monkey.jungle"]
         if args.accuweather:
             projects.append("accuweather.jungle")
-        if args.test or beta:
-            # Separate IDs isolate simulator samples and beta installations
-            # from the production listing. Never rewrite the working manifest.
+        if args.test or beta or args.timing or args.benchmark:
+            # Keep experiments, tests and the private beta out of the live
+            # widget's settings and cache. Only modify a temporary project.
             ET.register_namespace("iq", "http://www.garmin.com/xml/connectiq")
             manifest = ET.parse(ROOT / "manifest.xml")
-            manifest.find("{*}application").set("id", BETA_APP_ID if beta else TEST_APP_ID)
+            application = manifest.find("{*}application")
+            application.set("id", BETA_APP_ID if beta else TEST_APP_ID)
+            if args.benchmark:
+                application.set("id", BENCHMARK_APP_ID)
+                application.set("entry", "BenchmarkApp")
+                # The simulator would otherwise stop at the glance.
+                config += "fr965.excludeAnnotations = $(fr965.excludeAnnotations);glance\n"
+            elif args.timing:
+                application.set("id", TIMING_APP_ID)
+                application.set("entry", "TimingApp")
             manifest.write(work / "manifest.xml", encoding="utf-8")
             for name in projects:
                 shutil.copyfile(ROOT / name, work / name)
@@ -150,6 +168,16 @@ def compile_widget(args, sdk, settings):
             for folder in [ROOT / "tests", *ROOT.glob("source*"), *ROOT.glob("resources*")]:
                 if folder.is_dir():
                     shutil.copytree(folder, work / folder.name)
+            if args.timing or args.benchmark:
+                shutil.copyfile(ROOT / "scripts/timing/Timing.mc", work / "source/Timing.mc")
+                if args.benchmark:
+                    shutil.copyfile(ROOT / "scripts/timing/Benchmark.mc", work / "source/Benchmark.mc")
+                for folder in ("resources", "resources-fr965"):
+                    path = work / folder / "strings/strings.xml"
+                    strings = ET.parse(path)
+                    name = "RetroWeather Bench" if args.benchmark else "RetroWeather Lab"
+                    strings.find("./string[@id='AppName']").text = name
+                    strings.write(path, encoding="utf-8")
         jungle.write_text(config)
         projects.append(str(jungle.relative_to(ROOT)))
         # A store export signs all the hardware variants in the manifest.
@@ -174,7 +202,10 @@ def compile_widget(args, sdk, settings):
             if {s["key"]: s["defaultValue"] for s in actual} != visible:
                 sys.exit("Compiler output did not match the selected widget settings.")
         program.chmod(0o600)
-        final = program.replace(destination / (package_name if args.package else "WEATHER.PRG"))
+        filename = "WXTIME.PRG" if args.timing else "WEATHER.PRG"
+        if args.benchmark:
+            filename = "WXBENCH.PRG"
+        final = program.replace(destination / (package_name if args.package else filename))
     name = "Connect IQ " + args.package.title() if args.package else args.device
     print(f"{name}  {final.relative_to(ROOT)}  ({final.stat().st_size:,} bytes)", flush=True)
     if beta:
@@ -195,6 +226,34 @@ def simulator_ready():
         return sock.connect_ex(("127.0.0.1", 1234)) == 0
 
 
+def run_benchmark(cmd, folder):
+    # monkeydo stays attached to the widget. Stop our own launcher when
+    # the measured sequence ends so subsequent runs can start immediately.
+    log = Path(folder) / "timings.log"
+    with log.open("wb") as output:
+        launcher = subprocess.Popen(cmd, stdout=output, stderr=subprocess.STDOUT,
+                                    start_new_session=True)
+        try:
+            deadline = time.monotonic() + 45
+            while time.monotonic() < deadline:
+                result = log.read_text(errors="replace")
+                if launcher.poll() is not None or any(marker in result for marker in (
+                        "Benchmark complete", "Invalid fixture", "Error:", "app crash")):
+                    break
+                time.sleep(0.1)
+        finally:
+            if launcher.poll() is None:
+                if os.name == "posix":
+                    os.killpg(launcher.pid, signal.SIGTERM)
+                else:
+                    launcher.terminate()
+                launcher.wait(timeout=10)
+    result = log.read_text(errors="replace")
+    print(result.rstrip())
+    if "Benchmark complete" not in result or "Error:" in result:
+        sys.exit("The simulator did not finish the benchmark.")
+
+
 def run_simulator(sdk, program, args):
     # Use a fresh simulator for tests when possible, without stopping a user's session.
     process = None
@@ -205,7 +264,7 @@ def run_simulator(sdk, program, args):
                 if sys.platform == "darwin":
                     simulator = sdk / "ConnectIQ.app/Contents/MacOS/simulator"
                 env = os.environ.copy()
-                if args.test:
+                if args.test or args.benchmark:
                     env.update(TMPDIR=tmp + os.sep, TMP=tmp, TEMP=tmp)
                 process = subprocess.Popen([simulator], env=env)
                 for _ in range(100):
@@ -217,7 +276,9 @@ def run_simulator(sdk, program, args):
                 else:
                     sys.exit("Could not start the Connect IQ Simulator.")
             cmd = [sdk / ("monkeydo" + SUFFIX), program, args.device]
-            if args.test:
+            if args.benchmark:
+                run_benchmark(cmd, tmp)
+            elif args.test:
                 result = subprocess.run(cmd + ["-t"], text=True, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, timeout=90)
                 print(result.stdout.rstrip())
@@ -227,7 +288,7 @@ def run_simulator(sdk, program, args):
             else:
                 subprocess.run(cmd)
         finally:
-            if args.test and process and process.poll() is None:
+            if (args.test or args.benchmark) and process and process.poll() is None:
                 process.terminate()
                 process.wait(timeout=10)
 
@@ -245,8 +306,11 @@ def main():
     mode.add_argument("--relay-url", default="", help="use a personal HTTPS forecast relay")
     mode.add_argument("--demo", action="store_true", help="open directly in offline preview mode")
     mode.add_argument("--test", action="store_true", help="run the native simulator test suite")
+    mode.add_argument("--benchmark", action="store_true", help="time a cached launch and 12 page turns in the simulator")
     parser.add_argument("--accuweather", action="store_true", help="opt in to the separate AccuWeather build")
     parser.add_argument("--simulate", action="store_true", help="open the build in the simulator")
+    parser.add_argument("--timing", action="store_true",
+                        help="build RetroWeather Lab with an on-watch timing menu (935 and 965)")
     parser.add_argument("--units", choices=UNITS, default="auto")
     parser.add_argument("--pressure-unit", type=str.lower, choices=PRESSURE_UNITS, default="mmhg",
                         help="initial pressure unit, independent of --units (default mmHg)")
@@ -261,6 +325,11 @@ def main():
         parser.error(f"--{args.package} exports all models with Open-Meteo, automatic location, watch units and mmHg")
     if not args.device and not args.package:
         args.device = "fr935"
+    if args.timing and (args.device not in ("fr935", "fr965") or args.test or args.package or args.benchmark):
+        parser.error("--timing requires a Forerunner 935 or 965 single-device build")
+    if args.benchmark and (args.device not in ("fr935", "fr965") or args.accuweather or
+                           args.location_key or args.latitude is not None or args.city or args.simulate):
+        parser.error("--benchmark runs an offline simulator fixture on fr935 or fr965")
     if args.relay_url:
         args.accuweather = True
         url = urlsplit(args.relay_url)
@@ -291,7 +360,7 @@ def main():
     settings = options(args)
     sdk = sdk_bin()
     program = compile_widget(args, sdk, settings)
-    if args.test or args.simulate:
+    if args.test or args.simulate or args.benchmark:
         run_simulator(sdk, program, args)
 
 

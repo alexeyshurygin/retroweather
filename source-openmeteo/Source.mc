@@ -12,6 +12,12 @@ module Source {
     function glanceAttribution() { return null; }
 
     // The small info control links directly to the data source on touch watches.
+    (:amoled)
+    function draw(dc, x, y) {
+        dc.drawBitmap(x-19, y-19, Toybox.WatchUi.loadResource(Rez.Drawables.Info));
+    }
+
+    (:mip)
     function draw(dc, x, y) {
         var r = dc.getHeight()*15/454;
         dc.setColor(0xaaaaaa, G.COLOR_TRANSPARENT);

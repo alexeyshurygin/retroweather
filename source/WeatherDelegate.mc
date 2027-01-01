@@ -19,8 +19,9 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
             if (_view.interactive) { return true; }
         }
         if (!_view.interactive) {
-            var details = new WeatherView(true);
-            WatchUi.pushView(details, new WeatherDelegate(details), WatchUi.SLIDE_UP);
+            var details = weatherApp().screen(true) as Lang.Array;
+            // The details view opens on the same Now screen as the widget.
+            WatchUi.pushView(details[0], details[1], WatchUi.SLIDE_IMMEDIATE);
         } else if (_view.page == WeatherPage.HOURLY && _view.moreHours()) {
             return true;
         } else {
@@ -38,11 +39,17 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
         return onSelect();
     }
 
+    function createMenu() {
+        var menu = new WatchUi.Menu();
+        var place = weatherApp().client.data.place;
+        menu.setTitle(place.length() > 0 ? place : Rez.Strings.AppName);
+        return menu;
+    }
+
     function onMenu() as Boolean {
         var client = weatherApp().client;
         var data = client.data;
-        var menu = new WatchUi.Menu();
-        menu.setTitle(data.place.length() > 0 ? data.place : Rez.Strings.AppName);
+        var menu = createMenu();
         if (!data.demo && !client.missingKey) {
             menu.addItem("Refresh", :refresh);
             if (client.fixed.length() == 0) {
@@ -104,7 +111,7 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
             PropertyStore.setSetting("pressureUnit", unit);
             client.data.pressureUnit = unit;
         }
-        WatchUi.requestUpdate();
+        weatherApp().changed();
     }
 }
 
@@ -117,6 +124,6 @@ function openWeatherLink(url) {
         Toybox.Communications.openWebPage(url, null, null);
     } catch (ex) {
         weatherApp().client.error = "Check phone";
-        WatchUi.requestUpdate();
+        weatherApp().changed();
     }
 }

@@ -28,12 +28,6 @@ class WeatherService {
     }
 
     function begin(client) {
-        var data = client.data;
-        var now = Time.now().value();
-        if (!client.force && !data.needs(0, now) && !data.needs(1, now) && !data.needs(2, now)) {
-            client.finish("");
-            return;
-        }
         _air = false;
         client.status = "Updating";
         send(client);

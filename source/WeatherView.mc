@@ -58,18 +58,32 @@ class WeatherView extends WatchUi.View {
     private function sx(n) { return n * _w / 454; }
     private function sy(n) { return n * _h / 454; }
 
+    (:amoled)
+    private function paintText(dc, x, y, font, text, align) {
+        dc.drawText(x, y, WeatherFonts.face(font, text, align != CENTER), text, align);
+    }
+
+    (:mip)
+    private function paintText(dc, x, y, font, text, align) {
+        dc.drawText(x, y, font, text, align);
+    }
+
     // Width limits matter most for negative temperatures and three-digit F.
     private function label(dc, x, y, font, text, color, limit) {
         if (text == null) { text = "--"; }
-        if (dc.getTextWidthInPixels(text, font) > limit) { font = G.FONT_XTINY; }
-        if (dc.getTextWidthInPixels(text, font) > limit) {
+        var width = dc.getTextWidthInPixels(text, font);
+        if (width > limit && font != G.FONT_XTINY) {
+            font = G.FONT_XTINY;
+            width = dc.getTextWidthInPixels(text, font);
+        }
+        if (width > limit) {
             while (text.length() > 1 && dc.getTextWidthInPixels(text + "..", font) > limit) {
                 text = text.substring(0, text.length() - 1);
             }
             text += "..";
         }
         WeatherArt.ink(dc, color);
-        dc.drawText(x, sy(y), font, text, CENTER);
+        paintText(dc, x, sy(y), font, text, CENTER);
     }
 
     private function centered(dc, y, font, text, color, maxWidth) {
@@ -109,11 +123,28 @@ class WeatherView extends WatchUi.View {
         var left = x - (width+sign+suffix)/2;
         var cy = sy(y);
         WeatherArt.ink(dc, WHITE);
-        dc.drawText(left+sign, cy, font, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
-        dc.setPenWidth(h/30+1);
-        if (n < 0) { dc.drawLine(left, cy, left+sign-2, cy); }
-        if (degree) { dc.drawCircle(left+sign+width+r+1, cy-h/4, r); }
-        dc.setPenWidth(1);
+        paintText(dc, left+sign, cy, font, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
+        if (n < 0 || degree) {
+            dc.setPenWidth(h/30+1);
+            if (n < 0) { dc.drawLine(left, cy, left+sign-2, cy); }
+            if (degree) { degreeMark(dc, left+sign+width+r+1, cy-h/4, r, h); }
+            dc.setPenWidth(1);
+        }
+    }
+
+    (:amoled)
+    private function degreeMark(dc, x, y, r, h) {
+        // Daily draws eight identical circles with the 61-pixel number font.
+        if (h == 61) {
+            dc.drawBitmap(x-8, y-8, WatchUi.loadResource(Rez.Drawables.Degree));
+        } else {
+            dc.drawCircle(x, y, r);
+        }
+    }
+
+    (:mip)
+    private function degreeMark(dc, x, y, r, h) {
+        dc.drawCircle(x, y, r);
     }
 
     private function percent(value) {
@@ -122,6 +153,8 @@ class WeatherView extends WatchUi.View {
 
     function onUpdate(dc as G.Dc) as Void {
         render(dc);
+        var client = weatherApp().client;
+        if (client.pending) { client.afterPaint(); }
     }
 
     function render(dc) as Void {
@@ -130,15 +163,20 @@ class WeatherView extends WatchUi.View {
         var client = weatherApp().client;
         var data = client.data;
         _time = data.displayTime();
-        dc.setColor(WHITE, G.COLOR_BLACK);
-        dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         _sourceVisible = false;
         var section = page == WeatherPage.DAILY ? 1 :
             (page == WeatherPage.HOURLY || page == WeatherPage.TREND ? 2 : 0);
-        if (client.missingKey || data.stamps[section] == 0 ||
+        var first = section == 2 ? data.firstHour(_time) : 0;
+        var empty = client.missingKey || data.stamps[section] == 0 ||
             (section == 0 && data.current == null) ||
-            (section == 2 && data.firstHour(_time) == data.hours.size())) {
+            (section == 2 && first == data.hours.size());
+        // The 965 sky already covers every pixel of a populated Now page.
+        if (empty || page != WeatherPage.NOW || _w < 400) {
+            dc.setColor(WHITE, G.COLOR_BLACK);
+            dc.clear();
+        }
+        if (empty) {
             message(dc, client);
             return;
         }
@@ -149,16 +187,16 @@ class WeatherView extends WatchUi.View {
         } else if (page == WeatherPage.PRESSURE) {
             pressure(dc, data);
         } else if (page == WeatherPage.TREND) {
-            trend(dc, data);
+            trend(dc, data, first);
         } else {
-            columns(dc, data, page == WeatherPage.DAILY);
+            columns(dc, data, page == WeatherPage.DAILY, first);
         }
         if (data.demo) {
             centered(dc, 399, G.FONT_XTINY, "Demo", GRAY, 194);
         } else if (!Source.METEO) {
             _sourceVisible = true;
             Source.draw(dc, _w/2, sy(399));
-        } else if (Toybox.System.getDeviceSettings().isTouchScreen) {
+        } else if (data.touch) {
             _sourceVisible = true;
             Source.draw(dc, sx(INFO_X), sy(INFO_Y));
         }
@@ -172,7 +210,7 @@ class WeatherView extends WatchUi.View {
         if (client.missingKey) {
             body = "Set API key";
             action = "START for demo";
-        } else if (!client.busy) {
+        } else if (!client.busy && !client.pending) {
             body = client.error.length() > 0 ? client.error : "No forecast";
             action = "MENU to retry";
         } else if (client.locating) {
@@ -235,17 +273,16 @@ class WeatherView extends WatchUi.View {
         centered(dc, 52, G.FONT_SMALL, title, stale ? GOLD : WHITE, 259);
     }
 
-    private function columns(dc, data as WeatherStore, daily) {
+    private function columns(dc, data as WeatherStore, daily, first) {
         var series = (daily ? data.days : data.hours) as Lang.Array<Lang.Array>;
-        var first = daily ? data.today(_time) + 1 : data.firstHour(_time);
-        if (daily && series.size() == 1) { first = 0; }
+        if (daily && series.size() > 1) { first = data.today(_time) + 1; }
         heading(dc, data, daily ? "Daily" : "Hourly", daily ? 1 : 2);
         if (!daily) {
             if (first + group*4 >= series.size()) { group = 0; }
             var groups = (series.size() - first + 3) / 4;
+            dc.setPenWidth(sx(7)+1);
             for (var i = 0; i < groups; ++i) {
                 WeatherArt.ink(dc, i == group ? WHITE : 0x555555);
-                dc.setPenWidth(sx(7)+1);
                 if (_w == _h) {
                     dc.drawArc(_w/2, _h/2, _w/2-sx(8), G.ARC_CLOCKWISE, 39-i*7, 34-i*7);
                 } else {
@@ -255,6 +292,7 @@ class WeatherView extends WatchUi.View {
             dc.setPenWidth(1);
             first += group*4;
         }
+        var width = sx(94);
         for (var col = 0; col < 4; ++col) {
             var x = sx(80 + 98*col);
             if (col > 0) {
@@ -265,24 +303,25 @@ class WeatherView extends WatchUi.View {
             var row = series[first+col];
             var epoch = row[Forecast.EPOCH];
             var title = daily ? Forecast.weekday(data.dayOf(epoch)) : Forecast.hourLabel(data.hourOf(epoch), data.clock24);
-            label(dc, x, 115, G.FONT_XTINY, title, WHITE, sx(94));
+            label(dc, x, 115, G.FONT_XTINY, title, WHITE, width);
             WeatherArt.icon(dc, x, sy(165), sy(27), row[Forecast.ICON]);
             var high = Forecast.temperature(row[Forecast.TEMP], data.metric);
-            number(dc, x, daily ? 220 : 226, G.FONT_NUMBER_MILD, high, true, sx(94));
+            number(dc, x, daily ? 220 : 226, G.FONT_NUMBER_MILD, high, true, width);
             if (daily) {
                 WeatherArt.ink(dc, WHITE);
                 dc.drawLine(x-sx(30), sy(251), x+sx(30), sy(251));
                 number(dc, x, 283, G.FONT_NUMBER_MILD,
-                    Forecast.temperature(row[Forecast.LOW], data.metric), true, sx(94));
+                    Forecast.temperature(row[Forecast.LOW], data.metric), true, width);
             } else if (row[Forecast.SPEED] != null) {
-                var speed = Forecast.speed(row[Forecast.SPEED], data.metric);
+                var speed = Forecast.speed(row[Forecast.SPEED], data.metric).toString();
                 var direction = Forecast.compass(row[Forecast.DIR]);
-                var wind = speed.toString() + " " + direction;
-                if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > sx(94)) {
-                    wind = speed.toString() + direction;
+                var wind = speed + " " + direction;
+                if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > width) {
+                    wind = speed + direction;
+                    if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > width) { wind = speed; }
                 }
-                if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > sx(94)) { wind = speed.toString(); }
-                label(dc, x, 280, G.FONT_XTINY, wind, WHITE, sx(94));
+                WeatherArt.ink(dc, WHITE);
+                paintText(dc, x, sy(280), G.FONT_XTINY, wind, CENTER);
             }
             // Compact AccuWeather responses omit wind and daily probabilities.
             // Show the night icon and a rain-chance bar in the available space.
@@ -290,7 +329,7 @@ class WeatherView extends WatchUi.View {
             if (daily && pop == null && row[Forecast.NIGHT] != 0) {
                 WeatherArt.icon(dc, x, sy(337), sy(19), row[Forecast.NIGHT]);
             } else if (!daily && row[Forecast.SPEED] == null) {
-                label(dc, x, 285, G.FONT_XTINY, percent(pop), BLUE, sx(94));
+                label(dc, x, 285, G.FONT_XTINY, percent(pop), BLUE, width);
                 if (pop != null) {
                     var barWidth = sx(62);
                     WeatherArt.ink(dc, 0x555555);
@@ -301,13 +340,22 @@ class WeatherView extends WatchUi.View {
                     }
                 }
             } else {
-                label(dc, x, 337, G.FONT_XTINY, percent(pop), BLUE, sx(94));
+                label(dc, x, 337, G.FONT_XTINY, percent(pop), BLUE, width);
             }
         }
     }
 
-    private function trend(dc, data as WeatherStore) {
-        var start = data.firstHour(_time);
+    private function grid(dc, left, right, top, bottom) {
+        // One pre-drawn dotted row replaces a loop over every dash.
+        var dots = WatchUi.loadResource(Rez.Drawables.Grid);
+        for (var k = 0; k < 4; ++k) {
+            dc.drawBitmap(left, top+(bottom-top)*k/4, dots);
+        }
+        WeatherArt.ink(dc, 0x555555);
+        dc.drawLine(left, bottom, right, bottom);
+    }
+
+    private function trend(dc, data as WeatherStore, start) {
         var count = data.hours.size() - start;
         heading(dc, data, count.toString() + "-Hour Trend", 2);
         WeatherArt.ink(dc, GOLD);
@@ -317,12 +365,12 @@ class WeatherView extends WatchUi.View {
         dc.fillRectangle(sx(221), sy(98), sx(18), sy(6));
         label(dc, sx(306), 101, G.FONT_XTINY, "Precip.", WHITE, sx(130));
 
-        var temps = [];
+        var temps = new [count];
         var min = 1000;
         var max = -1000;
         for (var i = start; i < data.hours.size(); ++i) {
             var n = Forecast.temperature(data.hours[i][Forecast.TEMP], data.metric);
-            temps.add(n);
+            temps[i-start] = n;
             if (n < min) { min = n; }
             if (n > max) { max = n; }
         }
@@ -334,16 +382,7 @@ class WeatherView extends WatchUi.View {
         var right = sx(341);
         var top = sy(147);
         var bottom = sy(315);
-        for (var k = 0; k <= 4; ++k) {
-            var y = top + (bottom-top)*k/4;
-            WeatherArt.ink(dc, 0x555555);
-            if (k == 4) { dc.drawLine(left,y,right,y); }
-            else {
-                for (var gx = left; gx < right; gx += sx(9)+1) {
-                    dc.drawLine(gx, y, gx+sx(3), y);
-                }
-            }
-        }
+        grid(dc, left, right, top, bottom);
         label(dc, sx(382), 147, G.FONT_XTINY, max.toString()+"°", GRAY, sx(80));
         label(dc, sx(382), 231, G.FONT_XTINY, Forecast.round((max+min)*0.5).toString()+"°", GRAY, sx(80));
         label(dc, sx(382), 315, G.FONT_XTINY, min.toString()+"°", GRAY, sx(80));
@@ -351,6 +390,7 @@ class WeatherView extends WatchUi.View {
         var prevX = 0;
         var prevY = 0;
         var span = count > 1 ? count-1 : 1;
+        dc.setPenWidth(sy(4)+1);
         for (var j = 0; j < count; ++j) {
             var row = data.hours[start+j];
             var x = left+(right-left)*j/span;
@@ -362,10 +402,8 @@ class WeatherView extends WatchUi.View {
             }
             var py = bottom - (temps[j]-min)*(bottom-top)/(max-min);
             WeatherArt.ink(dc, GOLD);
-            dc.setPenWidth(sy(4)+1);
             if (j > 0) { dc.drawLine(prevX,prevY,x,py); }
             else { dc.fillCircle(x, py, sy(2)+1); }
-            dc.setPenWidth(1);
             prevX = x;
             prevY = py;
             if (j == count-1 || (count > 2 && j == count*2/3-1) || (count > 4 && j == count/3-1)) {
@@ -373,6 +411,7 @@ class WeatherView extends WatchUi.View {
                 label(dc, x, 348, G.FONT_XTINY, Forecast.hourLabel(hour, data.clock24), GRAY, sx(81));
             }
         }
+        dc.setPenWidth(1);
     }
 
     private function gauge(dc, left, pct) {
@@ -380,9 +419,9 @@ class WeatherView extends WatchUi.View {
                             [0x00dd55, GOLD, 0xff7700, 0xff0000, 0xaa55ff];
         var radius = _w/2 - sx(16);
         var width = sx(7)+1;
+        dc.setPenWidth(width);
         for (var i = 0; i < 5; ++i) {
             WeatherArt.ink(dc, pct == null ? 0x555555 : colors[i]);
-            dc.setPenWidth(width);
             var a = left ? 229-20*i : 311+20*i;
             dc.drawArc(_w/2, _h/2, radius, left ? G.ARC_CLOCKWISE : G.ARC_COUNTER_CLOCKWISE,
                 a%360, (a+(left ? -17 : 17))%360);
@@ -391,7 +430,6 @@ class WeatherView extends WatchUi.View {
             var theta = Math.toRadians(left ? 229-pct*0.97 : 311+pct*0.97);
             var u = Math.cos(theta);
             var v = -Math.sin(theta);
-            dc.setPenWidth(width);
             WeatherArt.ink(dc, WHITE);
             dc.drawLine(_w/2+(radius-width)*u,_h/2+(radius-width)*v,
                 _w/2+(radius+width)*u,_h/2+(radius+width)*v);

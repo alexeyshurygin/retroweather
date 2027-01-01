@@ -26,9 +26,9 @@ module Settings {
         }
     }
 
-    function metric() {
+    function metric(device) {
         var units = read("units");
         if (units == 1 || units == 2) { return units == 1; }
-        return System.getDeviceSettings().temperatureUnits == System.UNIT_METRIC;
+        return device.temperatureUnits == System.UNIT_METRIC;
     }
 }

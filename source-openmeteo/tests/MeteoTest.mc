@@ -279,6 +279,110 @@ function testMeteoCacheAndRecovery(logger) {
 }
 
 (:test)
+function testFirstPaintUsesSavedForecast(logger) {
+    var now = Time.now().value();
+    var old = new MeteoClient();
+    old.begin();
+    old.response(200, MeteoFixture.weather(now));
+    old.response(200, MeteoFixture.air(now, 65));
+    PropertyStore.setSetting(Source.FIXED, old.fixed);
+    var client = new MeteoClient();
+    client.start(false);
+    Test.assert(client.pending && !client.busy && !client.locating);
+    Test.assertEqual(0, client.count);
+    Test.assertEqual(-5.4, client.data.current[Forecast.TEMP]);
+    Test.assertEqual(65, client.data.airIndex);
+    Test.assertEqual(12, client.data.hours.size());
+    Test.assertEqual(5, client.data.days.size());
+    var revision = weatherApp().revision;
+    client.resume();
+    client.resume();
+    Test.assert(!client.busy && !client.pending && client.count == 0);
+    Test.assertEqual(revision, weatherApp().revision);
+    PropertyStore.setSetting(Source.FIXED, "");
+    return true;
+}
+
+(:test)
+function testSavedLocationAndOfflineRefresh(logger) {
+    var now = Time.now().value();
+    var old = new MeteoClient();
+    old.begin();
+    old.response(200, MeteoFixture.weather(now));
+    old.response(200, MeteoFixture.air(now, 65));
+    old.data.stamps[0] = now-1201;
+    old.data.current[Forecast.EPOCH] = now-1201;
+    old.data.persist();
+    var previous = Settings.load(Source.LOCATION);
+    PropertyStore.setSetting(Source.FIXED, "");
+    Settings.save(Source.LOCATION, [old.fixed, old.fixed, "Home", now-1201]);
+    var client = new MeteoClient();
+    client.start(false);
+    Test.assert(client.pending && !client.busy && !client.locating);
+    Test.assertEqual(0, client.count);
+    Test.assertEqual("Home", client.data.place);
+    Test.assertEqual(-5.4, client.data.current[Forecast.TEMP]);
+    client.stop();
+    Settings.save(Source.LOCATION, previous);
+
+    // Stay offline with a fixed location so the simulator's GPS cannot
+    // switch to a different city while the deferred refresh is running.
+    PropertyStore.setSetting(Source.FIXED, old.fixed);
+    client = new MeteoClient();
+    client.start(false);
+    Test.assert(client.pending && client.count == 0);
+    Test.assertEqual(-5.4, client.data.current[Forecast.TEMP]);
+    client.resume();
+    Test.assert(client.busy && client.count == 1);
+    client.response(-101, null);
+    Test.assert(!client.busy && !client.pending);
+    Test.assertEqual("Check phone", client.error);
+    Test.assertEqual(-5.4, client.data.current[Forecast.TEMP]);
+    Test.assertEqual(12, client.data.hours.size());
+    Test.assertEqual(5, client.data.days.size());
+    Test.assertEqual(65, client.data.airIndex);
+    PropertyStore.setSetting(Source.FIXED, "");
+    return true;
+}
+
+(:test)
+function testDeferredRefreshLifecycle(logger) {
+    // No request until the first paint, even when there is no cache.
+    Settings.save(Source.CACHE, []);
+    PropertyStore.setSetting(Source.FIXED, "40.71,-74.01");
+    var client = new MeteoClient();
+    client.start(false);
+    Test.assert(client.pending && client.data.current == null);
+    Test.assertEqual(0, client.count);
+    client.afterPaint();
+    client.afterPaint();
+    client.stop();
+    client.resume();
+    Test.assert(!client.pending && !client.busy && client.count == 0);
+
+    client = new MeteoClient();
+    client.start(false);
+    client.resume();
+    client.resume();
+    Test.assert(client.busy && client.count == 1 && !client.pending);
+    client.stop();
+
+    // A manual refresh supersedes the queued check, including its location.
+    client = new MeteoClient();
+    client.start(false);
+    client.afterPaint();
+    client.fixed = "48.86,2.35";
+    client.refresh(true, false);
+    client.resume();
+    Test.assert(client.busy && client.force && !client.pending);
+    Test.assertEqual("2.35", client.params["longitude"]);
+    Test.assertEqual(1, client.count);
+    client.stop();
+    PropertyStore.setSetting(Source.FIXED, "");
+    return true;
+}
+
+(:test)
 function testReopenAndMove(logger) {
     var now = Time.now().value();
     var client = new MeteoClient();

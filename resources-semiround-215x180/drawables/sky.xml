@@ -29,4 +29,10 @@
             <color>ffffff</color>
         </palette>
     </bitmap>
+    <bitmap id="Grid" filename="grid.png" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>555555</color>
+        </palette>
+    </bitmap>
 </drawables>

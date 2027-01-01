@@ -84,7 +84,9 @@ Live simulator tests confirmed that Open-Meteo returned current conditions, hour
 
 ## Refresh and troubleshooting
 
-Opening the widget checks whether the forecast is due for a refresh. One request updates all three weather sections when the data reaches 20 minutes old, an hourly period elapses or the local day changes. Air quality is requested separately on refresh when the previous reading is at least an hour old. **Refresh** forces both requests. There is no background polling. The 965 glance only reads saved data.
+Opening the widget first displays the saved forecast for the selected or last known location. After that first frame it checks the watch position and whether an update is due. If you have moved, the saved location can appear briefly while the watch checks its position. On a first installation the widget needs a location and a phone connection before it can display weather.
+
+One request updates all three weather sections when the data reaches 20 minutes old, an hourly period elapses or the local day changes. Air quality is requested separately on refresh when the previous reading is at least an hour old. **Refresh** forces both requests. There is no background polling. The 965 glance only reads saved data.
 
 A failed refresh retains valid weather sections for the same location for up to 24 hours. Elapsed hours are skipped. Air quality expires after two hours. The widget stores separate forecasts for each provider.
 
@@ -108,6 +110,41 @@ node --test relay/server.test.mjs
 The simulator needs a graphical session. The native tests use isolated app storage and controlled replies. They cover time zones, location changes, unit conversion, WMO codes, incomplete data, cache expiry, failed requests and navigation. `--demo` produces `build/demo/<target>/WEATHER.PRG` with offline sample data. A plain `monkey.jungle` build uses Open-Meteo.
 
 The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selection and `PATH`. It uses a PKCS#8 DER key at `CIQ_DEVELOPER_KEY` or generates `.local/developer_key.der` with OpenSSL. Keep your signing key private and backed up. When packaging all devices, SDK 9.3.1 reports the legacy property APIs on the 235 and 630 and skips variants that only support Connect IQ 1.3.1.
+
+### Measuring startup and navigation
+
+For an offline benchmark on either profile, run the matching command.
+
+```sh
+python3 scripts/build.py fr935 --benchmark
+python3 scripts/build.py fr965 --benchmark
+```
+
+Each command runs the simulator and builds `build/benchmark/<target>/WXBENCH.PRG`. To repeat the same test on hardware, copy that file to `GARMIN/APPS` on the matching watch. Open **RetroWeather Bench** and leave the buttons alone until the results appear. You can photograph the results in one shot. Reopen Bench to run it again.
+
+Each run seeds a separate cache with an overcast reading, five days and twelve hours. The clock starts after seeding. The benchmark opens the widget, enters details with START on the 935, turns forward six times at 250 ms intervals and reverses six times at 75 ms intervals. Bench skips the 965 glance, so SDK 9.3.1 warns about a missing `getGlanceView` for this test build.
+
+The report shows time to the cached forecast, time spent drawing it, how many of the twelve turns took less than 10 ms, the slowest turn and the largest timer delay. The separate START action on the 935 is excluded from the twelve turns. The simulator also prints the individual timings.
+
+To measure normal app initialization, live weather and your own button presses on a physical watch, build the timing version for your model.
+
+```sh
+python3 scripts/build.py fr935 --timing
+python3 scripts/build.py fr965 --timing
+```
+
+Copy `build/timing/<target>/WXTIME.PRG` to `GARMIN/APPS` on the matching watch. **RetroWeather Lab** has a separate app ID, settings and cache. Let it load real weather once, close it, then reopen it. On the 935 press START to enter the detail pages. Scroll in both directions, try the other hourly groups and hold MENU to see the timings in milliseconds. The ordinary widget and store packages exclude the timing code.
+
+| Reading | What it measures |
+| --- | --- |
+| Saved, Empty or Demo open | From app initialization to the end of the first draw callback. Empty means no weather was available on that frame. |
+| First draw | Time in the first draw callback, including any scheduling of deferred work. |
+| Weather | From initialization to the first frame with a reading. On an empty cache this includes the wait for GPS and the phone. |
+| Last turn, Worst turn, Turns | Input handler to completed draw for the latest and slowest navigation, and the number of completed changes this session. |
+
+The [Connect IQ timer](https://developer.garmin.com/connect-iq/api-docs/Toybox/System.html#getTimer-instance_function) has millisecond resolution. A zero means both samples fell in the same tick. The readings exclude firmware launch time before the app runs, input queuing and display presentation after the callback. For end-to-end timing, record the button and display together with a high-speed camera. Compare cached and empty starts separately.
+
+The 965 uses pre-rendered skies, weather symbols and bitmap subsets of [Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) under the [SIL Open Font License](resources-fr965/fonts/OFL.txt). It prepares adjacent pages while the forecast is visible. The 935 draws pages on demand and keeps only one strip of the sunny background in memory at a time. See the [simulator comparison](docs/PERFORMANCE.md) for timings and limitations.
 
 ## Connect IQ Store
 
