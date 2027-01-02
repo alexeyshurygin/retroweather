@@ -43,6 +43,11 @@ module WeatherArt {
         var dark = night(icon);
         var sun = (icon >= 1 && icon <= 6) || icon == 30;
         var wet = rainy(icon);
+        // The sunny strips are opaque and cover the whole screen.
+        if (!sun) {
+            dc.setColor(WHITE, G.COLOR_BLACK);
+            dc.clear();
+        }
         backdrop(dc, w, h, dark, sun);
         if (dark || wet) {
             ink(dc, dark ? 0x5555aa : 0x557788);

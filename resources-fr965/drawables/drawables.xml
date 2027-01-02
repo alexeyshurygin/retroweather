@@ -42,9 +42,5 @@
     <bitmap id="ForecastNightSnow" filename="icons/NightSnow.svg" scaleX="58" scaleY="58" packingFormat="png" dithering="none"/>
     <bitmap id="Droplet" filename="icons/Droplet.svg" scaleX="42" scaleY="42" packingFormat="png" dithering="none"/>
     <bitmap id="Info" filename="icons/Info.svg" scaleX="38" scaleY="38" packingFormat="png" dithering="none"/>
-    <bitmap id="Degree" filename="icons/Degree.svg" packingFormat="png" dithering="none"/>
-    <bitmap id="Degree8" filename="icons/Degree8.svg" packingFormat="png" dithering="none"/>
-    <bitmap id="Degree10" filename="icons/Degree10.svg" packingFormat="png" dithering="none"/>
-    <bitmap id="Degree12" filename="icons/Degree12.svg" packingFormat="png" dithering="none"/>
     <bitmap id="Grid" filename="grid.png" packingFormat="png" dithering="none"/>
 </drawables>

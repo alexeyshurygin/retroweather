@@ -22,6 +22,7 @@ class WeatherView extends WatchUi.View {
     private var _h = 240;
     private var _time = 0;
     private var _sourceVisible = false;
+    (:amoled) private var _next;
     const INFO_X = 332;
     const INFO_Y = 389;
 
@@ -59,34 +60,22 @@ class WeatherView extends WatchUi.View {
     private function sx(n) { return n * _w / 454; }
     private function sy(n) { return n * _h / 454; }
 
-    (:amoled)
-    private function textFace(font, text, digits) {
-        if (!digits && page == WeatherPage.NOW) { return WeatherFonts.overview(font, text); }
-        return WeatherFonts.face(font, text, digits);
-    }
-
-    (:mip)
-    private function textFace(font, text, digits) {
-        return font;
-    }
-
     // Width limits matter most for negative temperatures and three-digit F.
     private function label(dc, x, y, font, text, color, limit) {
         if (text == null) { text = "--"; }
-        var face = textFace(font, text, false);
-        var width = dc.getTextWidthInPixels(text, face);
+        var width = dc.getTextWidthInPixels(text, font);
         if (width > limit && font != G.FONT_XTINY) {
-            face = textFace(G.FONT_XTINY, text, false);
-            width = dc.getTextWidthInPixels(text, face);
+            font = G.FONT_XTINY;
+            width = dc.getTextWidthInPixels(text, font);
         }
         if (width > limit) {
-            while (text.length() > 1 && dc.getTextWidthInPixels(text + "..", face) > limit) {
+            while (text.length() > 1 && dc.getTextWidthInPixels(text + "..", font) > limit) {
                 text = text.substring(0, text.length() - 1);
             }
             text += "..";
         }
         WeatherArt.ink(dc, color);
-        dc.drawText(x, sy(y), face, text, CENTER);
+        dc.drawText(x, sy(y), font, text, CENTER);
     }
 
     private function centered(dc, y, font, text, color, maxWidth) {
@@ -108,23 +97,21 @@ class WeatherView extends WatchUi.View {
         var text = n.abs().toString();
         // On the 965, two wide digits plus the degree mark exceed the
         // 166px field. Three medium digits also exceed the 210px field.
-        // Avoid decoding a larger font just to reject it on the first draw.
+        // Skip measuring a size that cannot fit the first screen.
         if (_w == 454 && font == G.FONT_NUMBER_HOT && degree && text.length() > 1) {
             font = text.length() == 2 ? G.FONT_NUMBER_MEDIUM : G.FONT_NUMBER_MILD;
         }
-        var face;
         var h;
         var r;
         var sign;
         var width;
         var suffix;
         do {
-            face = textFace(font, text, true);
-            h = dc.getFontHeight(face);
+            h = dc.getFontHeight(font);
             r = h / 13 + 1;
             sign = n < 0 ? h/4 : 0;
             suffix = degree ? 3*r+1 : 0;
-            width = dc.getTextWidthInPixels(text, face);
+            width = dc.getTextWidthInPixels(text, font);
             if (width + sign + suffix <= limit || font == G.FONT_XTINY) { break; }
             if (font == G.FONT_NUMBER_HOT) { font = G.FONT_NUMBER_MEDIUM; }
             else if (font == G.FONT_NUMBER_MEDIUM) { font = G.FONT_NUMBER_MILD; }
@@ -134,30 +121,13 @@ class WeatherView extends WatchUi.View {
         var left = x - (width+sign+suffix)/2;
         var cy = sy(y);
         WeatherArt.ink(dc, WHITE);
-        dc.drawText(left+sign, cy, face, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left+sign, cy, font, text, G.TEXT_JUSTIFY_LEFT | G.TEXT_JUSTIFY_VCENTER);
         if (n < 0 || degree) {
             dc.setPenWidth(h/30+1);
             if (n < 0) { dc.drawLine(left, cy, left+sign-2, cy); }
-            if (degree) { degreeMark(dc, left+sign+width+r+1, cy-h/4, r, h); }
+            if (degree) { dc.drawCircle(left+sign+width+r+1, cy-h/4, r); }
             dc.setPenWidth(1);
         }
-    }
-
-    (:amoled)
-    private function degreeMark(dc, x, y, r, h) {
-        // Use the same radius and stroke width as the native circle.
-        switch (h) {
-            case 61: dc.drawBitmap(x-8, y-8, WatchUi.loadResource(Rez.Drawables.Degree)); break;
-            case 103: dc.drawBitmap(x-12, y-12, WatchUi.loadResource(Rez.Drawables.Degree8)); break;
-            case 128: dc.drawBitmap(x-15, y-15, WatchUi.loadResource(Rez.Drawables.Degree10)); break;
-            case 152: dc.drawBitmap(x-18, y-18, WatchUi.loadResource(Rez.Drawables.Degree12)); break;
-            default: dc.drawCircle(x, y, r);
-        }
-    }
-
-    (:mip)
-    private function degreeMark(dc, x, y, r, h) {
-        dc.drawCircle(x, y, r);
     }
 
     private function percent(value) {
@@ -165,9 +135,32 @@ class WeatherView extends WatchUi.View {
     }
 
     function onUpdate(dc as G.Dc) as Void {
-        render(dc);
+        present(dc);
         var client = weatherApp().client;
         if (client.pending) { client.afterPaint(); }
+    }
+
+    (:mip)
+    function present(dc) { render(dc); }
+
+    (:amoled)
+    function newForecast() { return new NextForecast(); }
+
+    (:amoled)
+    function present(dc) {
+        if (_next == null) { _next = newForecast(); }
+        if (_next.show(dc, page, group)) {
+            var data = weatherApp().client.data;
+            _sourceVisible = !data.demo && (!Source.METEO || data.touch);
+        } else {
+            render(dc);
+        }
+        _next.schedule(page);
+    }
+
+    (:amoled)
+    function onHide() as Void {
+        if (_next != null) { _next.close(); _next = null; }
     }
 
     function render(dc) as Void {
@@ -185,8 +178,8 @@ class WeatherView extends WatchUi.View {
         var empty = client.missingKey || data.stamps[section] == 0 ||
             (section == 0 && data.current == null) ||
             (section == 2 && first == data.hours.size());
-        // The 965 sky already covers every pixel of a populated Now page.
-        if (empty || page != WeatherPage.NOW || _w < 400) {
+        // A populated Now page paints its own background.
+        if (empty || page != WeatherPage.NOW) {
             dc.setColor(WHITE, G.COLOR_BLACK);
             dc.clear();
         }
@@ -235,10 +228,12 @@ class WeatherView extends WatchUi.View {
         centered(dc, 315, G.FONT_XTINY, action, GRAY, 342);
     }
 
+    function drawSky(dc, icon) { WeatherArt.sky(dc, icon); }
+
     private function overview(dc, data as WeatherStore, client as WeatherClient) {
         var row = data.current as Lang.Array;
         var icon = row[Forecast.ICON];
-        WeatherArt.sky(dc, icon);
+        drawSky(dc, icon);
         var temp = Forecast.temperature(row[Forecast.TEMP], data.metric);
         var wide = temp >= 100 || temp < 0;
         WeatherArt.icon(dc, sx(wide ? 112 : 137), sy(94), sy(35), icon);
@@ -273,12 +268,15 @@ class WeatherView extends WatchUi.View {
         var tag = Forecast.ageLabel(age);
         if (data.demo) { tag = "Now"; }
         else if (client.busy && client.status.length() > 0) { tag = client.status; }
+        else if (client.error.equals("No GPS fix")) { tag = client.error; }
         else if (client.error.length() > 0) {
             tag = age < 1200 ? client.error : "Saved " + tag;
         }
+        else if (client.savedGps) { tag = age < 1200 ? "Saved GPS" : "Saved GPS " + tag; }
         else if (data.place.length() > 0 && age < 3600) { tag = data.place; }
         else if (age < 1200) { tag = "Now"; }
-        centered(dc, 350, G.FONT_XTINY, tag, age >= 3600 || client.error.length() > 0 ? GOLD : WHITE, 299);
+        centered(dc, 350, G.FONT_XTINY, tag,
+            age >= 3600 || client.savedGps || client.error.length() > 0 ? GOLD : WHITE, 299);
     }
 
     private function heading(dc, data as WeatherStore, title, section) {
@@ -335,7 +333,7 @@ class WeatherView extends WatchUi.View {
                     if (dc.getTextWidthInPixels(wind, G.FONT_XTINY) > width) { wind = speed; }
                 }
                 WeatherArt.ink(dc, WHITE);
-                dc.drawText(x, sy(280), textFace(G.FONT_XTINY, wind, false), wind, CENTER);
+                dc.drawText(x, sy(280), G.FONT_XTINY, wind, CENTER);
             }
             // Compact AccuWeather responses omit wind and daily probabilities.
             // Show the night icon and a rain-chance bar in the available space.

@@ -1,5 +1,5 @@
 <drawables>
-    <bitmap id="Sky0" filename="sky0.png" dithering="none" compress="true">
+    <bitmap id="Sky0" filename="sky0.png" dithering="none" compress="false">
         <palette disableTransparency="true">
             <color>000000</color>
             <color>000055</color>
@@ -11,7 +11,7 @@
             <color>ffffff</color>
         </palette>
     </bitmap>
-    <bitmap id="Sky1" filename="sky1.png" dithering="none" compress="true">
+    <bitmap id="Sky1" filename="sky1.png" dithering="none" compress="false">
         <palette disableTransparency="true">
             <color>000000</color>
             <color>000055</color>
@@ -23,7 +23,7 @@
             <color>ffffff</color>
         </palette>
     </bitmap>
-    <bitmap id="Sky2" filename="sky2.png" dithering="none" compress="true">
+    <bitmap id="Sky2" filename="sky2.png" dithering="none" compress="false">
         <palette disableTransparency="true">
             <color>000000</color>
             <color>000055</color>
@@ -35,7 +35,7 @@
             <color>ffffff</color>
         </palette>
     </bitmap>
-    <bitmap id="Sky3" filename="sky3.png" dithering="none" compress="true">
+    <bitmap id="Sky3" filename="sky3.png" dithering="none" compress="false">
         <palette disableTransparency="true">
             <color>000000</color>
             <color>000055</color>

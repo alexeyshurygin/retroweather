@@ -55,6 +55,7 @@ class WeatherDelegate extends WatchUi.BehaviorDelegate {
             if (client.fixed.length() == 0) {
                 menu.addItem("Update GPS", :gps);
             }
+            menu.addItem("Location", :location);
         }
         if (!data.demo) { menu.addItem("Preview", :demo); }
         if (data.demo && Settings.read("demo") != true) { menu.addItem("Exit preview", :exitDemo); }
@@ -83,6 +84,16 @@ class WeatherMenu extends WatchUi.MenuInputDelegate {
         var client = weatherApp().client;
         if (item == :refresh || item == :gps) { client.refresh(true, item == :gps); }
         if (item == :demo || item == :exitDemo) { weatherApp().restart(item == :demo); }
+        if (item == :location) {
+            var location = new WatchUi.Menu();
+            location.setTitle("Location");
+            location.addItem(client.locationLabel(), :info);
+            var value = client.locationValue();
+            if (value.length() > 0) { location.addItem(value, :info); }
+            if (client.fixed.length() == 0) { location.addItem("Update GPS", :gps); }
+            WatchUi.pushView(location, new WeatherMenu(), WatchUi.SLIDE_UP);
+            return;
+        }
         if (item == :pressureUnits) {
             var units = new WatchUi.Menu();
             units.setTitle("Pressure units");

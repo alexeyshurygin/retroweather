@@ -46,6 +46,12 @@ The [965 regression tests](../source-965/DirectPageTest.mc) also check that each
 
 In four additional runs the simulator delivered a forecast fixture while Hourly was open and its air-quality response on Daily. Both devices completed the page sequence and cycled through all three hourly groups with either a stale forecast or an empty cache at startup. The responses were injected locally, so these runs give no information about phone or network latency.
 
+## 1.3 native font restoration
+
+The 1.3 build restores system fonts used by public 1.0. In a local simulator comparison, the 935 and 965 each matched public 1.0 on 178 text draws across 19 layouts and 174 additional draws covering temperature extremes, with no differences in the recorded text layout. The 965 can prepare the next forecast when navigation pauses, but it never attaches an offscreen layer: it copies retained pixels only if the resource still has cached contents and the forecast is fresh. Otherwise it draws directly.
+
+In two controlled simulator runs of the 965 with 150 ms navigation intervals, 12 turns per run, cached startup took 15 ms in each run and the median input-to-draw time was 8 and 8.5 ms respectively. The corresponding direct-draw comparison had medians of 16.5 and 17 ms. Shorter input intervals can outrun preparation, and system-font rendering costs more than the 1.2 bitmap approach. These are simulator measurements, not physical watch latency.
+
 ## Repeating the checks
 
 Run the standard overcast benchmark in the project environment.
@@ -55,6 +61,6 @@ python3 scripts/build.py fr935 --benchmark
 python3 scripts/build.py fr965 --benchmark
 ```
 
-On the private 1.2 build, load a forecast, close and reopen the widget, then turn through all six pages in both directions. On the 935, press START for details first. Select **MENU → Beta 1.2 timings**. See the [timing guide](../README.md#measuring-startup-and-navigation) for the readings. Time an empty cache separately. Only the Weather reading requires a forecast to be on screen.
+On the private 1.3 build, load a forecast, close and reopen the widget, then turn through all six pages in both directions. On the 935, press START for details first. Select **MENU → Beta 1.3 timings**. See the [timing guide](../README.md#measuring-startup-and-navigation) for the readings. Time an empty cache separately. Only the Weather reading requires a forecast to be on screen.
 
 A turn starts in the input handler and ends when the draw callback finishes. A zero means both samples fell in one timer tick. A delayed timer is reported separately. The beta clock starts at app initialization and cannot measure firmware loading before that, queued button events or presentation after drawing. For visible latency, record the button and display together with a high-speed camera. At 240 frames per second each frame covers about 4.2 ms, so a result near 10 ms needs a faster recording to resolve.

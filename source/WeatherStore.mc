@@ -66,7 +66,7 @@ class WeatherStore {
                         if (t instanceof Lang.Number && t <= now && t > now-86400) {
                             var rows = stored[i+2];
                             if (overview && i != 0 && current != null && offset != null &&
-                                firstRow(i, rows, now)) {
+                                overviewRows(i, rows, now)) {
                                 // The saved current hour and day cover everything Now
                                 // needs. No second storage read or new cache format.
                                 if (_remaining == null) { _remaining = new [2]; }
@@ -84,19 +84,22 @@ class WeatherStore {
         place = name;
     }
 
-    // When the day or hour has rolled over, use full validation immediately
-    // so Now can search for the correct high, low and precipitation chance.
-    private function firstRow(section, rows, now) {
+    // Keep original indices, but stop at the first row Now can use even
+    // after an hour or midnight rollover. A turn validates the rest.
+    private function overviewRows(section, rows, now) {
         if (!(rows instanceof Lang.Array) || rows.size() < 2 ||
-            rows.size() > (section == 1 ? 5 : 12) || !valid(rows[0],section)) { return false; }
-        var row = rows[0] as Lang.Array;
-        if (section == 1) {
-            if (dayOf(row[0]) != dayOf(now)) { return false; }
-            days = [row];
-        } else {
-            if (row[0] <= now) { return false; }
-            hours = [row];
+            rows.size() > (section == 1 ? 5 : 12)) { return false; }
+        var prefix = [];
+        var today = section == 1 ? dayOf(now) : null;
+        for (var i = 0; i < rows.size(); ++i) {
+            var row = rows[i];
+            if (!valid(row, section)) { return false; }
+            prefix.add(row);
+            var epoch = (row as Lang.Array)[0];
+            if (section == 1 ? dayOf(epoch) == today : epoch > now) { break; }
         }
+        if (section == 1) { days = prefix; }
+        else { hours = prefix; }
         return true;
     }
 

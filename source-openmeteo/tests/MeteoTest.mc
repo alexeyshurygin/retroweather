@@ -175,7 +175,7 @@ function testNoGpsLookupOrKey(logger) {
     client.busy = true;
     client.force = true;
     var position = new Position.Location({:latitude=>40.7128, :longitude=>-74.0060, :format=>:degrees});
-    client.locate(position);
+    client.locate(position, Time.now().value());
     Test.assertEqual("40.71,-74.01", client.data.key);
     Test.assertEqual(1, client.count);
     Test.assertEqual("https://api.open-meteo.com/v1/forecast", client.lastPath);
@@ -355,6 +355,7 @@ function testDeferredRowsRemainIsolated(logger) {
     var data = new WeatherStore();
     data.loadLocation(key, "", now+3601, true);
     Test.assertEqual(1, data.firstHour(now+3601));
+    Test.assertEqual(2, data.hours.size());
     Test.assertEqual(10, data.hours[1][Forecast.POP]);
     data.persist();
     var cache = Settings.load(Source.CACHE) as Lang.Array;
@@ -375,6 +376,16 @@ function testDeferredRowsRemainIsolated(logger) {
     data.selectLocation("47.61,-122.33", "Away", now+1);
     data.completeForecast();
     Test.assert(data.current == null && data.hours.size() == 0 && data.days.size() == 0);
+    // The local date crosses midnight before the watch's own date.
+    var midnight = now-now%86400+86400+18000;
+    key = MeteoFixture.saveForecast(midnight-1800);
+    data = new WeatherStore();
+    data.loadLocation(key, "", midnight+1, true);
+    Test.assertEqual(1, data.today(midnight+1));
+    Test.assertEqual(2, data.days.size());
+    Test.assertEqual(0, data.days[1][Forecast.TEMP]);
+    data.completeForecast();
+    Test.assertEqual(5, data.days.size());
     return true;
 }
 

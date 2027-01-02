@@ -119,7 +119,7 @@ function testGeoposition(logger) {
     var client = new RecordingClient();
     client.busy = true;
     var position = new Position.Location({:latitude=>40.7128, :longitude=>-74.0060, :format=>:degrees});
-    client.locate(position);
+    client.locate(position, Time.now().value());
     Test.assertEqual("/locations/v1/cities/geoposition/search", client.lastPath);
     Test.assertEqual("40.71,-74.01", client.params["q"]);
     client.response(200, {"Key"=>"349727", "LocalizedName"=>"New York"});

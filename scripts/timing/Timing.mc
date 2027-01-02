@@ -7,6 +7,8 @@ import Toybox.WatchUi;
 
 module Timings {
     var start;
+    var setup;
+    var sky = 0;
     var first;
     var paint;
     var source;
@@ -18,6 +20,15 @@ module Timings {
     var worstPaint = 0;
     var count = 0;
     var merged = 0;
+    var hits = 0;
+    var prep;
+
+    function ready(at) {
+        if (first == null) {
+            start = at;
+            setup = System.getTimer()-at;
+        }
+    }
 
     // The watch can combine several requests into one draw. Time the
     // earliest input that is still waiting for a frame.
@@ -50,12 +61,20 @@ module Timings {
         menu.addItem(source + " open " + first, :time);
         menu.addItem("First draw " + paint, :time);
         if (reading != null) { menu.addItem("Weather " + reading, :time); }
+        menu.addItem("Setup " + setup, :time);
+        menu.addItem("Wait " + (first-paint-setup), :time);
+        menu.addItem("Sky " + sky, :time);
+        menu.addItem("Other draw " + (paint-sky), :time);
         if (last != null) {
             menu.addItem("Last turn " + last, :time);
             menu.addItem("Last draw " + lastPaint, :time);
             menu.addItem("Worst turn " + worst, :time);
             menu.addItem("Worst draw " + worstPaint, :time);
             menu.addItem("Turns " + count, :time);
+            if (prep != null) {
+                menu.addItem("Prepared " + hits, :time);
+                menu.addItem("Last prep " + prep, :time);
+            }
             if (merged > 0) { menu.addItem("Merged " + merged, :time); }
         }
         return menu;
@@ -72,9 +91,10 @@ class TimingApp extends WeatherApp {
 
     function screen(details) {
         // The glance process cannot access foreground-only variables.
-        Timings.start = _started;
         var view = new TimingView(details);
-        return [view, new TimingDelegate(view)];
+        var pair = [view, new TimingDelegate(view)];
+        Timings.ready(_started);
+        return pair;
     }
 
     (:amoled, :glance, :glanceEntry)
@@ -97,7 +117,7 @@ class TimingGlance extends WeatherGlance {
         WeatherGlance.onUpdate(dc);
         if (_label == null) { _label = (System.getTimer()-_start).toString() + " ms"; }
         dc.setColor(0xaaaaaa, G.COLOR_TRANSPARENT);
-        var font = WatchUi.loadResource(Rez.Fonts.TextTiny);
+        var font = G.FONT_XTINY;
         dc.drawText(dc.getWidth()/2, dc.getHeight()-dc.getFontHeight(font), font, _label,
             G.TEXT_JUSTIFY_CENTER);
     }
@@ -105,10 +125,41 @@ class TimingGlance extends WeatherGlance {
 
 class TimingView extends WeatherView {
     function initialize(details) { WeatherView.initialize(details); }
+
+    (:amoled)
+    function newForecast() { return new MeasuredForecast(); }
+
+    function drawSky(dc, icon) {
+        if (Timings.first != null) {
+            WeatherView.drawSky(dc, icon);
+            return;
+        }
+        var before = System.getTimer();
+        WeatherView.drawSky(dc, icon);
+        Timings.sky = System.getTimer()-before;
+    }
+
     function onUpdate(dc as G.Dc) as Void {
         var before = System.getTimer();
         WeatherView.onUpdate(dc);
         Timings.drawn(before, System.getTimer());
+    }
+}
+
+(:amoled)
+class MeasuredForecast extends NextForecast {
+    function initialize() { NextForecast.initialize(); }
+
+    function prepare() as Void {
+        var before = System.getTimer();
+        NextForecast.prepare();
+        Timings.prep = System.getTimer()-before;
+    }
+
+    function show(dc, page, group) {
+        var hit = NextForecast.show(dc, page, group);
+        if (hit && Timings.press != null) { ++Timings.hits; }
+        return hit;
     }
 }
 

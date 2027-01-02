@@ -45,11 +45,11 @@ To install wirelessly on a 935 or 965, use [Garmin’s beta program](https://dev
 3. On your phone, sign in to Garmin Connect and Connect IQ Store with the same account. Open the private listing link. If it opens the developer site on iPhone, [change the host to `apps.garmin.com`](https://forums.garmin.com/developer/connect-iq/f/connect-iq-web-store/427584/developer-dashboard-link/1996315?pifragment-1298=2), keep the same `/apps/…` path and tap the link in Notes or Mail.
 4. In Connect IQ Store, select the watch, tap **Install** or **Update**, then sync with Garmin Connect over Bluetooth. Repeat with the other watch. Open the widget to get the first forecast.
 
-Both builds appear as **RetroWeather**. On the 935 and 965, hold MENU in the widget and look for **Beta 1.2 timings** at the bottom of the list to identify the private build. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
+Both builds appear as **RetroWeather**. On the 935 and 965, hold MENU in the widget and look for **Beta 1.3 timings** at the bottom of the list to identify the private build. The beta has its own app ID and settings. Update the same beta listing with future `--beta` builds. Use the [separate store export](#connect-iq-store) for public release.
 
 ## Location and units
 
-By default, the widget uses the watch’s last known position. If none is available, it reuses a saved location for up to seven days or requests a GPS fix. **Update GPS** requests a fresh fix for up to 45 seconds. The widget sends coordinates rounded to two decimal places through [Garmin Connect’s HTTPS bridge](https://developer.garmin.com/connect-iq/articles/core-topics/HTTPS.html) to Open-Meteo’s weather and air quality services.
+By default, the widget uses a dated, recent watch position or a previously verified fix. An older saved location can remain visible for up to seven days and is labeled **Saved GPS** when appropriate. An undated or stale last-known position cannot silently replace the saved forecast location. **Update GPS** requests a fresh fix for up to 45 seconds, even if a weather request is already underway. The widget sends coordinates rounded to two decimal places through [Garmin Connect’s HTTPS bridge](https://developer.garmin.com/connect-iq/articles/core-topics/HTTPS.html) to Open-Meteo’s weather and air quality services.
 
 To follow a specific place without using GPS, supply both coordinates. This example creates `build/fixed/fr935/WEATHER.PRG` for New York City.
 
@@ -113,7 +113,7 @@ The build script checks `CIQ_HOME`, `.local/garmin/sdk`, SDK Manager’s selecti
 
 ### Measuring startup and navigation
 
-**Private beta 1.2 on the 935 and 965** includes a local timing menu. Load a forecast, close the widget and reopen it. On the 935, press START to enter details. Visit a few pages, then hold MENU and select **Beta 1.2 timings**. The readings cover this session and are never sent anywhere. The public build and regular USB builds omit the timing code.
+**Private beta 1.3 on the 935 and 965** includes a local timing menu. Load a forecast, close the widget and reopen it. On the 935, press START to enter details. Visit a few pages, then hold MENU and select **Beta 1.3 timings**. The readings cover this session and are never sent anywhere. The public build and regular USB builds omit the timing code.
 
 For an offline benchmark on either profile, run the matching command.
 
@@ -160,7 +160,7 @@ On the 965, look at the Lab glance before opening it. The small number at the bo
 
 The [Connect IQ timer](https://developer.garmin.com/connect-iq/api-docs/Toybox/System.html#getTimer-instance_function) has millisecond resolution. A zero means both samples fell in the same tick. The readings exclude firmware launch time before the app runs, input queuing and display presentation after the callback. For end-to-end timing, record the button and display together with a high-speed camera. Compare cached and empty starts separately.
 
-Both watches draw every page directly to the visible display. The 965 uses pre-rendered skies, weather symbols and bitmap subsets of [Roboto](https://github.com/google/fonts/tree/main/ofl/roboto) under the [SIL Open Font License](resources-fr965/fonts/OFL.txt). The 935 keeps only one strip of the sunny background in memory at a time. See the [simulator comparison](docs/PERFORMANCE.md) for timings and limitations.
+Both watches use Garmin system fonts and draw every page to the visible display. The 965 can prepare the next forecast while navigation pauses, then copy verified cached pixels to the display; if the cache is stale or reclaimed, it renders directly. The 935 keeps only one strip of the sunny background in memory at a time. See the [simulator comparison](docs/PERFORMANCE.md) for timings and limitations.
 
 ## Connect IQ Store
 

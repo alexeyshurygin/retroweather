@@ -33,8 +33,7 @@ class WeatherApp extends Application.AppBase {
     }
 
     function screen(details) {
-        // Always draw into the visible display. Offscreen layers can leave
-        // a blank frame or exhaust the 965's graphics pool on page turns.
+        // The view owns every display update. Never attach page layers.
         var view = new WeatherView(details);
         return [view, new WeatherDelegate(view)];
     }

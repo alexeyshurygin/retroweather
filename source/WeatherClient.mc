@@ -17,8 +17,13 @@ class WeatherClient {
     var fixed = "";
     var force = false;
     var pending = false;
+    var savedGps = false;
 
     private var _coordinates = "";
+    private var _fixAt = 0;
+    private var _candidate;
+    private var _candidateAt;
+    private var _gpsQueued = false;
     private var _stopped = false;
     private var _timer = null;
 
@@ -63,6 +68,7 @@ class WeatherClient {
 
     function stop() {
         _stopped = true;
+        _gpsQueued = false;
         pending = false;
         busy = false;
         endGps();
@@ -75,17 +81,37 @@ class WeatherClient {
             return;
         }
 
-        var saved = Settings.load(Source.LOCATION);
-        if (saved instanceof Lang.Array && saved.size() == 4 && saved[0] instanceof Lang.String &&
-            saved[1] instanceof Lang.String && saved[2] instanceof Lang.String &&
-            saved[3] instanceof Lang.Number && now >= saved[3] && now - saved[3] < 604800) {
+        var saved = WeatherLocation.read(Settings.load(Source.LOCATION), now);
+        if (saved != null) {
             _coordinates = saved[0];
+            _fixAt = saved.size() == 5 ? saved[3] : 0;
+            savedGps = WeatherLocation.isFallback(saved, now);
             data.loadLocation(saved[1], saved[2], now, pending);
         }
     }
 
+    function locationLabel() {
+        if (fixed.length() > 0) { return "Fixed location"; }
+        if (_gpsQueued) { return "GPS queued"; }
+        if (locating) { return "Finding GPS"; }
+        if (_coordinates.length() == 0) { return "No GPS fix"; }
+        if (_fixAt == 0) { return "Saved GPS"; }
+        var age = Time.now().value()-_fixAt;
+        return age < 60 ? "GPS now" : "GPS " + Forecast.ageLabel(age);
+    }
+
+    function locationValue() {
+        return fixed.length() > 0 ? fixed : _coordinates;
+    }
+
     function refresh(forceUpdate, gps) {
-        if (busy || _stopped || missingKey || data.demo) { return; }
+        if (_stopped || missingKey || data.demo) { return; }
+        if (busy) {
+            // A forecast or optional air request can still be in flight
+            // when the user selects Update GPS. Keep that explicit request.
+            if (gps && !locating && fixed.length() == 0) { _gpsQueued = true; }
+            return;
+        }
         var initial = pending;
         pending = false;
         cancelTimer();
@@ -98,12 +124,12 @@ class WeatherClient {
         if (fixed.length() > 0) { startForecast(false); return; }
         if (!gps) {
             var last = null;
-            try { last = Position.getInfo(); } catch (ex) {}
-            if (last != null && last.position != null && last.accuracy != Position.QUALITY_NOT_AVAILABLE) {
-                locate(last.position);
-                return;
-            }
-            if (data.key.length() > 0) { startForecast(false); return; }
+            try { last = lastPosition(); } catch (ex) {}
+            if (usePosition(last, false)) { return; }
+            // Older releases recorded when a location was written, even
+            // for an undated fix. Keep that forecast readable offline, but
+            // verify the place before requesting any new weather for it.
+            if (data.key.length() > 0 && _fixAt > 0) { startForecast(false); return; }
         }
 
         status = "Finding GPS";
@@ -111,11 +137,19 @@ class WeatherClient {
         try {
             _timer = new Timer.Timer();
             _timer.start(method(:gpsTimeout), 45000, false);
-            Position.enableLocationEvents(Position.LOCATION_ONE_SHOT, method(:onPosition));
+            // Some receivers first return a last-known fix. Keep listening
+            // only until an actual fix arrives or the same 45 s limit fires.
+            watchGps(Position.LOCATION_CONTINUOUS);
         } catch (ex) {
             gpsTimeout();
         }
         weatherApp().changed();
+    }
+
+    function lastPosition() { return Position.getInfo(); }
+
+    function watchGps(mode) {
+        Position.enableLocationEvents(mode, method(:onPosition));
     }
 
     private function cancelTimer() {
@@ -130,9 +164,9 @@ class WeatherClient {
         if (locating) {
             locating = false;
             try {
-                Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+                watchGps(Position.LOCATION_DISABLE);
             } catch (ex) {
-                // The OS may have rejected the one-shot request.
+                // The OS may have rejected the GPS request.
             }
         }
     }
@@ -144,27 +178,54 @@ class WeatherClient {
     }
 
     function onPosition(info as Position.Info) as Void {
-        if (_stopped || !locating || info.position == null ||
-            info.accuracy == Position.QUALITY_NOT_AVAILABLE) { return; }
-        endGps();
-        locate(info.position);
+        if (!_stopped && locating) { usePosition(info, true); }
     }
 
-    function locate(position as Position.Location) {
+    private function usePosition(info, live) {
+        if (info == null || info.position == null ||
+            info.accuracy == Position.QUALITY_NOT_AVAILABLE) { return false; }
+        var now = Time.now().value();
+        var stamp = info.when == null ? null : info.when.value();
+        if (live) {
+            if (info.accuracy == Position.QUALITY_LAST_KNOWN) { return false; }
+            // Older watches can omit the timestamp on a live callback.
+            if (stamp == null) { stamp = now; }
+            if (stamp < now-60 || stamp > now+5 || stamp < _fixAt) { return false; }
+            if (stamp > now) { stamp = now; }
+            endGps();
+        } else if (stamp == null || stamp > now || stamp <= now-WeatherLocation.RECENT ||
+                   stamp <= _fixAt) {
+            return false;
+        }
+        locate(info.position, stamp);
+        return true;
+    }
+
+    function locate(position as Position.Location, stamp) {
         var deg = position.toDegrees();
         var q = deg[0].format("%.2f") + "," + deg[1].format("%.2f");
         if (_coordinates.equals(q) && data.key.length() > 0) {
-            startForecast(false);
+            var changed = savedGps;
+            if (force || changed || stamp-_fixAt >= 300) { saveFix(q, stamp); }
+            startForecast(changed);
             return;
         }
-        _coordinates = q;
+        // Keep the previous location coherent if city lookup fails.
+        _candidate = q;
+        _candidateAt = stamp;
         service.resolve(self, q);
     }
 
+    private function saveFix(q, stamp) {
+        _coordinates = q;
+        _fixAt = stamp;
+        savedGps = false;
+        Settings.save(Source.LOCATION, [q, data.key, data.place, stamp, true]);
+    }
+
     function resolved(key, city) {
-        var now = Time.now().value();
-        data.selectLocation(key, city, now);
-        Settings.save(Source.LOCATION, [_coordinates, key, city, now]);
+        data.selectLocation(key, city, Time.now().value());
+        saveFix(_candidate, _candidateAt);
         startForecast(true);
     }
 
@@ -223,6 +284,11 @@ class WeatherClient {
         busy = false;
         status = "";
         error = message;
+        if (_gpsQueued) {
+            _gpsQueued = false;
+            refresh(true, true);
+            return;
+        }
         weatherApp().changed();
     }
 }

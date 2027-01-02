@@ -1,5 +1,7 @@
-Forerunner 965 now draws every page directly to the display to address black screens when scrolling in live and preview modes.
+RetroWeather 1.3
 
-Saved forecasts can show current conditions before processing the remaining hours and days.
+Restores the native Garmin fonts on the Forerunner 965, matching the original weather screen typography.
 
-On Forerunner 935 and 965, open the widget and hold MENU. Choose Beta 1.2 timings to check startup, drawing and page turns. These timings stay on your watch.
+Improves location handling so an old or undated GPS fix cannot silently replace the saved forecast location. Update GPS now remains queued while another request is running.
+
+Improves page preparation on the 965 with safe direct-draw fallback. On the 935 and 965, hold MENU and select Beta 1.3 timings for a compact startup and navigation summary; press START for details. Measurements stay on your watch.
